@@ -1,0 +1,51 @@
+/** Display formatters. Pure functions, safe on server and client. */
+
+const compactUsd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
+
+export function formatUsdCompact(n: number | null): string {
+  return n === null ? "—" : compactUsd.format(n);
+}
+
+/** Price with sensible precision, including sub-cent memecoin prices. */
+export function formatPrice(n: number | null): string {
+  if (n === null) return "—";
+  if (n === 0) return "$0";
+  const abs = Math.abs(n);
+  if (abs >= 1) {
+    return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: abs >= 1000 ? 2 : 4 })}`;
+  }
+  if (abs >= 0.0001) {
+    return `$${n.toLocaleString("en-US", { maximumSignificantDigits: 4 })}`;
+  }
+  // e.g. 0.0000001234 -> $0.0₆1234 (subscript = count of leading zeros)
+  const exp = Math.floor(Math.log10(abs));
+  const zeros = -exp - 1;
+  const digits = Math.round(abs * 10 ** (-exp + 3)).toString().slice(0, 4);
+  const sub = String(zeros).replace(/\d/g, (d) => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
+  return `${n < 0 ? "-" : ""}$0.0${sub}${digits}`;
+}
+
+export function formatPercent(n: number | null): string {
+  if (n === null) return "—";
+  const sign = n > 0 ? "+" : "";
+  return `${sign}${n.toFixed(Math.abs(n) >= 100 ? 0 : 2)}%`;
+}
+
+/** "3m", "5h", "12d" since an ISO timestamp. */
+export function formatAge(iso: string | null, now = Date.now()): string {
+  if (!iso) return "—";
+  const ms = now - Date.parse(iso);
+  if (!Number.isFinite(ms) || ms < 0) return "—";
+  const min = Math.floor(ms / 60_000);
+  if (min < 60) return `${Math.max(min, 1)}m`;
+  const h = Math.floor(min / 60);
+  if (h < 48) return `${h}h`;
+  const d = Math.floor(h / 24);
+  if (d < 365) return `${d}d`;
+  return `${(d / 365).toFixed(1)}y`;
+}
