@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Thirdscan
 
-## Getting Started
+Data and intelligence platform for Solana tokens, powered by the [CoinGecko API](https://docs.coingecko.com).
 
-First, run the development server:
+Built with Next.js (App Router), TypeScript and Tailwind CSS. Deployed on Vercel.
+
+## Getting started
+
+Requires Node.js 20.9+ and a CoinGecko **Pro** API key (Analyst plan).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then set COINGECKO_API_KEY
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script          | What it does                 |
+| --------------- | ---------------------------- |
+| `npm run dev`   | Dev server                   |
+| `npm run build` | Production build             |
+| `npm start`     | Serve the production build   |
+| `npm run lint`  | ESLint                       |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Deploying to Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Import the repo in Vercel and add `COINGECKO_API_KEY` under **Settings → Environment Variables** (Production and Preview). No other config is needed.
 
-## Learn More
+## How it's organised
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+  app/
+    page.tsx                  Tokens: live "Trending on Solana" table
+    stocks/, sectors/         Placeholder pages
+    api/                      Route handlers (JSON, server-side only)
+      networks/[network]/pools/trending
+      networks/[network]/pools/new
+      networks/[network]/tokens/[address]
+      categories
+  components/                 UI (nav, tables, auto-refresh)
+  lib/
+    networks.ts               Chain registry (only Solana enabled)
+    coingecko/                Server-only CoinGecko Pro client
+      client.ts               cgFetch: auth, caching, retries
+      onchain.ts              Trending/new pools, token data
+      coins.ts                Coin by ID / by contract address
+      categories.ts           Categories (list + market data)
+      normalize.ts            JSON:API pools -> flat PoolRow
+      types.ts, errors.ts
+    format.ts                 Number/price/age formatting
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### The CoinGecko client
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **The key stays on the server.** `lib/coingecko` imports `server-only`, so the build fails if it ends up in a client bundle. The key is sent as the `x-cg-pro-api-key` header to `https://pro-api.coingecko.com/api/v3`. The browser only ever calls our own pages and `/api` routes.
+- **Caching.** Requests go through the Next.js data cache (`fetch` with `next.revalidate`), with TTLs that match CoinGecko's upstream cache: 30s for onchain, 60s for coins, 5 min for categories and 1h for the category list. Only 200 responses are cached. If a background refresh fails, the last good data keeps being served. `/api` responses also send `s-maxage` + `stale-while-revalidate` so Vercel's CDN can absorb traffic.
+- **Rate limits.** A `429` is retried up to twice, honoring `Retry-After` or exponential backoff with jitter. After that the client throws `RateLimitError`, `/api` routes return `429` with `Retry-After`, and the UI shows a "rate limited" state while it keeps auto-refreshing. `5xx` and network errors get one retry. Plan-restricted endpoints throw `PlanRestrictedError`.
+- **Chain-aware.** Every onchain/contract helper takes a `NetworkId` (`getTrendingPools("solana")`). `lib/networks.ts` maps it to the GeckoTerminal network ID and the CoinGecko asset platform ID. Disabled networks are rejected. To add a chain, enable it there.
 
-## Deploy on Vercel
+### API routes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Route | Notes |
+| --- | --- |
+| `GET /api/networks/solana/pools/trending?duration=24h&page=1` | `duration`: `5m`, `1h`, `6h`, `24h` |
+| `GET /api/networks/solana/pools/new?page=1` | Pools created in the last 48h |
+| `GET /api/networks/solana/tokens/{address}?include=top_pools` | Onchain token data |
+| `GET /api/categories?order=market_cap_desc` | Categories with market data (`?list=1` for IDs only) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Unknown or disabled networks return `404`, invalid params return `400`, and upstream rate limits return `429`.
+
+---
+
+Data provided by [CoinGecko](https://www.coingecko.com/en/api).

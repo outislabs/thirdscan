@@ -1,5 +1,6 @@
 import "server-only";
 
+import { unstable_rethrow } from "next/navigation";
 import { CoinGeckoError, RateLimitError } from "@/lib/coingecko";
 import { UnsupportedNetworkError } from "@/lib/networks";
 
@@ -15,6 +16,8 @@ export function json(data: unknown, sMaxAge: number): Response {
 
 /** Map thrown errors to JSON error responses. Never leaks the API key. */
 export function errorResponse(err: unknown): Response {
+  // Let Next.js internal control-flow errors (e.g. prerender bailout) propagate.
+  unstable_rethrow(err);
   if (err instanceof UnsupportedNetworkError) {
     return Response.json({ error: err.message }, { status: 404 });
   }

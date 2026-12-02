@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { getTrendingPools, isRateLimitError, type PoolRow } from "@/lib/coingecko";
 import type { NetworkId } from "@/lib/networks";
@@ -19,6 +20,7 @@ export async function TrendingPools({ network }: { network: NetworkId }) {
   try {
     data = await load(network);
   } catch (err) {
+    unstable_rethrow(err);
     const rateLimited = isRateLimitError(err);
     if (!rateLimited) console.error("[trending-pools]", err);
     return (
