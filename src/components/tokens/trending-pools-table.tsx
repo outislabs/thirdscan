@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatAge, formatPercent, formatPrice, formatUsdCompact } from "@/lib/format";
 import type { PoolRow } from "@/lib/coingecko/normalize";
 
@@ -24,7 +25,14 @@ function TokenCell({ pool }: { pool: PoolRow }) {
       )}
       <div className="min-w-0">
         <div className="truncate font-medium">
-          {symbol}
+          {base?.address ? (
+            // The ::after overlay stretches the link over the whole row.
+            <Link href={`/token/${base.address}`} className="after:absolute after:inset-0 focus-visible:outline-none">
+              {symbol}
+            </Link>
+          ) : (
+            symbol
+          )}
           {quote && <span className="hidden text-subtle sm:inline"> / {quote}</span>}
         </div>
         {base?.name && <div className="truncate text-xs text-muted">{base.name}</div>}
@@ -60,7 +68,7 @@ export function TrendingPoolsTable({ pools, now }: { pools: PoolRow[]; /** Epoch
         </thead>
         <tbody className="divide-y divide-border">
           {pools.map((p, i) => (
-            <tr key={p.id} className="transition-colors hover:bg-surface-2">
+            <tr key={p.id} className="relative transition-colors hover:bg-surface-2 has-[a:focus-visible]:bg-surface-2">
               <td className={`${td} text-right text-subtle`}>{i + 1}</td>
               <td className="max-w-36 px-2 py-3 sm:max-w-56 sm:px-3">
                 <TokenCell pool={p} />
