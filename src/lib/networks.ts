@@ -14,8 +14,15 @@ export interface NetworkConfig {
   onchainId: string;
   /** CoinGecko asset platform ID for `/coins/{platform}/contract/{address}`. */
   assetPlatformId: string;
+  /** Validates a token / pool address on this chain. */
+  addressPattern: RegExp;
+  /** Block explorer token page, e.g. Solscan. */
+  explorerTokenUrl: (address: string) => string;
   enabled: boolean;
 }
+
+const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 export const NETWORKS = {
   solana: {
@@ -23,6 +30,8 @@ export const NETWORKS = {
     label: "Solana",
     onchainId: "solana",
     assetPlatformId: "solana",
+    addressPattern: BASE58_ADDRESS,
+    explorerTokenUrl: (a: string) => `https://solscan.io/token/${a}`,
     enabled: true,
   },
   // Listed so the shape is exercised; not enabled yet.
@@ -31,6 +40,8 @@ export const NETWORKS = {
     label: "Ethereum",
     onchainId: "eth",
     assetPlatformId: "ethereum",
+    addressPattern: EVM_ADDRESS,
+    explorerTokenUrl: (a: string) => `https://etherscan.io/token/${a}`,
     enabled: false,
   },
   base: {
@@ -38,6 +49,8 @@ export const NETWORKS = {
     label: "Base",
     onchainId: "base",
     assetPlatformId: "base",
+    addressPattern: EVM_ADDRESS,
+    explorerTokenUrl: (a: string) => `https://basescan.org/token/${a}`,
     enabled: false,
   },
 } as const satisfies Record<string, NetworkConfig>;
@@ -69,4 +82,9 @@ export class UnsupportedNetworkError extends Error {
 export function getNetwork(value: string): NetworkConfig {
   if (!isEnabledNetwork(value)) throw new UnsupportedNetworkError(value);
   return NETWORKS[value];
+}
+
+/** True if `address` is well-formed for an enabled network. */
+export function isValidAddress(network: string, address: string): boolean {
+  return isEnabledNetwork(network) && NETWORKS[network].addressPattern.test(address);
 }

@@ -2,13 +2,22 @@ import "server-only";
 
 import { getNetwork, type NetworkId } from "@/lib/networks";
 import { cgFetch, TTL } from "./client";
-import { normalizePools, type PoolRow } from "./normalize";
+import {
+  normalizePools,
+  normalizeSearchTokens,
+  type PoolRow,
+  type TokenSearchResult,
+} from "./normalize";
 import type {
   JsonApiList,
   JsonApiOne,
+  OhlcvResponse,
+  OhlcvTimeframe,
   PoolInclude,
   PoolResource,
+  TokenInfoResource,
   TokenResource,
+  TopHoldersResource,
   TrendingDuration,
 } from "./types";
 
@@ -100,4 +109,92 @@ export function getTokens(network: NetworkId, addresses: string[]) {
     `/onchain/networks/${onchainId}/tokens/multi/${joined}`,
     { revalidate: TTL.onchain, tags: [`tokens:${network}`] },
   );
+}
+
+/**
+ * Token metadata: socials, GT score, holders summary, mint/freeze authority,
+ * honeypot flag (`/onchain/networks/{network}/tokens/{address}/info`).
+ */
+export function getTokenInfo(network: NetworkId, address: string) {
+  const { onchainId } = getNetwork(network);
+  return cgFetch<JsonApiOne<TokenInfoResource>>(
+    `/onchain/networks/${onchainId}/tokens/${encodeURIComponent(address)}/info`,
+    { revalidate: TTL.tokenInfo, tags: [`token-info:${network}:${address}`] },
+  );
+}
+
+/** Top pools for a token, ranked by liquidity + 24h volume (`/tokens/{address}/pools`). */
+export async function getTokenPools(
+  network: NetworkId,
+  address: string,
+  opts: PoolListOptions = {},
+): Promise<PoolRow[]> {
+  const { onchainId } = getNetwork(network);
+  const res = await cgFetch<JsonApiList<PoolResource>>(
+    `/onchain/networks/${onchainId}/tokens/${encodeURIComponent(address)}/pools`,
+    {
+      params: poolParams(opts),
+      revalidate: TTL.onchain,
+      tags: [`token-pools:${network}:${address}`],
+    },
+  );
+  return normalizePools(res);
+}
+
+/** Top holders, with labels such as "LP" (Analyst plan+, beta). Max 40 on Solana. */
+export function getTopHolders(network: NetworkId, address: string, count = 20) {
+  const { onchainId } = getNetwork(network);
+  const holders = Math.max(1, Math.min(count, network === "solana" ? 40 : 50));
+  return cgFetch<JsonApiOne<TopHoldersResource>>(
+    `/onchain/networks/${onchainId}/tokens/${encodeURIComponent(address)}/top_holders`,
+    {
+      params: { holders },
+      revalidate: TTL.holders,
+      tags: [`token-holders:${network}:${address}`],
+    },
+  );
+}
+
+export interface OhlcvOptions {
+  timeframe: OhlcvTimeframe;
+  aggregate: number;
+  limit: number;
+  /** Which side of the pool to price: "base", "quote", or a token address. */
+  token?: string;
+}
+
+/** Pool OHLCV candles in USD, newest first (`/pools/{pool}/ohlcv/{timeframe}`). */
+export function getPoolOhlcv(network: NetworkId, pool: string, opts: OhlcvOptions) {
+  const { onchainId } = getNetwork(network);
+  return cgFetch<OhlcvResponse>(
+    `/onchain/networks/${onchainId}/pools/${encodeURIComponent(pool)}/ohlcv/${opts.timeframe}`,
+    {
+      params: {
+        aggregate: opts.aggregate,
+        limit: opts.limit,
+        currency: "usd",
+        token: opts.token,
+      },
+      revalidate: TTL.ohlcv,
+      tags: [`ohlcv:${network}:${pool}`],
+    },
+  );
+}
+
+/**
+ * Search tokens by name, symbol or address on one network, via pool search
+ * (`/onchain/search/pools`). Returns unique tokens that match the query.
+ */
+export async function searchTokens(
+  network: NetworkId,
+  query: string,
+  limit = 8,
+): Promise<TokenSearchResult[]> {
+  const { onchainId } = getNetwork(network);
+  const res = await cgFetch<JsonApiList<PoolResource>>("/onchain/search/pools", {
+    params: { query, network: onchainId, include: "base_token,quote_token" },
+    revalidate: TTL.search,
+    tags: [`search:${network}`],
+  });
+  return normalizeSearchTokens(res, query, limit);
 }

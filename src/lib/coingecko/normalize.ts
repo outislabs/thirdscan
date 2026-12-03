@@ -102,3 +102,50 @@ export function normalizePools(res: JsonApiList<PoolResource>): PoolRow[] {
     };
   });
 }
+
+/** A token found via pool search. */
+export interface TokenSearchResult {
+  address: string;
+  name: string;
+  symbol: string;
+  imageUrl: string | null;
+  /** Liquidity of the best pool this token was seen in, for ranking. */
+  liquidityUsd: number | null;
+}
+
+/**
+ * Turn pool search results into unique tokens that actually match the query.
+ * A pool "BONK / SOL" yields BONK, not SOL: tokens that only appear as the
+ * other side of a match are dropped. Order follows the API's ranking.
+ */
+export function normalizeSearchTokens(
+  res: JsonApiList<PoolResource>,
+  query: string,
+  limit: number,
+): TokenSearchResult[] {
+  const q = query.trim().toLowerCase();
+  const matches = (t: TokenRef) =>
+    t.address.toLowerCase() === q ||
+    t.symbol.toLowerCase().includes(q) ||
+    t.name.toLowerCase().includes(q);
+
+  const out = new Map<string, TokenSearchResult>();
+  for (const pool of normalizePools(res)) {
+    for (const t of [pool.baseToken, pool.quoteToken]) {
+      if (!t || !matches(t)) continue;
+      const existing = out.get(t.address);
+      if (existing) {
+        if ((pool.liquidityUsd ?? 0) > (existing.liquidityUsd ?? 0)) existing.liquidityUsd = pool.liquidityUsd;
+        continue;
+      }
+      out.set(t.address, {
+        address: t.address,
+        name: t.name,
+        symbol: t.symbol,
+        imageUrl: t.imageUrl,
+        liquidityUsd: pool.liquidityUsd,
+      });
+    }
+  }
+  return [...out.values()].slice(0, limit);
+}

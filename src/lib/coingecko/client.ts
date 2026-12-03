@@ -20,6 +20,10 @@ export const COINGECKO_BASE_URL = "https://pro-api.coingecko.com/api/v3";
 /** Cache TTLs (seconds), aligned with CoinGecko's own upstream cache. */
 export const TTL = {
   onchain: 30,
+  ohlcv: 60,
+  search: 60,
+  tokenInfo: 300,
+  holders: 300,
   coin: 60,
   categories: 300,
   categoriesList: 3600,

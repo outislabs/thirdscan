@@ -173,3 +173,79 @@ export type CategoryOrder =
   | "name_asc"
   | "market_cap_change_24h_desc"
   | "market_cap_change_24h_asc";
+
+// ---------- Token info (metadata, GT score, holders, authorities) ----------
+
+/** "yes" / "no" as sent by the API; anything else is treated as unknown. */
+export type YesNo = "yes" | "no" | "unknown" | null;
+
+export interface TokenInfoAttributes {
+  address: string;
+  name: string;
+  symbol: string;
+  decimals: number | null;
+  image_url: string | null;
+  image?: { thumb: string | null; small: string | null; large: string | null };
+  coingecko_coin_id: string | null;
+  websites: string[];
+  description: string | null;
+  discord_url: string | null;
+  telegram_handle: string | null;
+  twitter_handle: string | null;
+  gt_score: number | null;
+  gt_score_details?: Partial<Record<"pool" | "transaction" | "creation" | "info" | "holders", number>>;
+  gt_verified?: boolean;
+  categories: string[];
+  holders?: {
+    count: number | null;
+    distribution_percentage?: {
+      top_10?: NumStr;
+      "11_20"?: NumStr;
+      "21_40"?: NumStr;
+      rest?: NumStr;
+    };
+    last_updated?: string | null;
+  } | null;
+  mint_authority: YesNo;
+  freeze_authority: YesNo;
+  is_honeypot: YesNo;
+  developer_holding_percentage?: NumStr;
+  launchpad_details?: {
+    graduation_percentage: number | null;
+    completed: boolean;
+    completed_at: string | null;
+  } | null;
+}
+
+export type TokenInfoResource = JsonApiResource<"token", TokenInfoAttributes>;
+
+// ---------- Top holders ----------
+
+export interface TopHolder {
+  rank: number;
+  address: string;
+  label: string | null;
+  amount: NumStr;
+  percentage: NumStr;
+  value: NumStr;
+}
+
+export type TopHoldersResource = JsonApiResource<
+  "top_holder",
+  { last_updated_at: string | null; holders: TopHolder[] }
+>;
+
+// ---------- OHLCV ----------
+
+/** [unix seconds, open, high, low, close, volume] */
+export type OhlcvTuple = [number, number, number, number, number, number];
+
+export type OhlcvTimeframe = "day" | "hour" | "minute" | "second";
+
+export interface OhlcvResponse {
+  data: { id: string; type: string; attributes: { ohlcv_list: OhlcvTuple[] } };
+  meta?: {
+    base?: { name: string; symbol: string; address: string };
+    quote?: { name: string; symbol: string; address: string };
+  };
+}
