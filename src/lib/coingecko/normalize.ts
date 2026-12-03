@@ -15,7 +15,11 @@ export interface PoolRow {
   dex: { id: string; name: string } | null;
   baseToken: TokenRef | null;
   quoteToken: TokenRef | null;
+  /** Base token price (USD). */
   priceUsd: number | null;
+  /** Quote token price (USD). */
+  quotePriceUsd: number | null;
+  /** Base token price change, %. */
   priceChange: { m5: number | null; h1: number | null; h6: number | null; h24: number | null };
   volume24hUsd: number | null;
   liquidityUsd: number | null;
@@ -87,6 +91,7 @@ export function normalizePools(res: JsonApiList<PoolResource>): PoolRow[] {
       baseToken: tokenRef(rel.base_token),
       quoteToken: tokenRef(rel.quote_token),
       priceUsd: num(a.base_token_price_usd),
+      quotePriceUsd: num(a.quote_token_price_usd),
       priceChange: {
         m5: num(a.price_change_percentage?.m5),
         h1: num(a.price_change_percentage?.h1),

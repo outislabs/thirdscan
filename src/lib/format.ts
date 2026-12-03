@@ -49,3 +49,8 @@ export function formatAge(iso: string | null, now = Date.now()): string {
   if (d < 365) return `${d}d`;
   return `${(d / 365).toFixed(1)}y`;
 }
+
+/** "JUPyiw…NsDvCN" */
+export function shortAddress(address: string, chars = 6): string {
+  return address.length <= chars * 2 + 1 ? address : `${address.slice(0, chars)}…${address.slice(-chars)}`;
+}
