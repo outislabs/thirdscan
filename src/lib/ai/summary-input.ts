@@ -16,6 +16,7 @@ export interface SummaryInput {
     description: string | null;
     onBondingCurve: boolean;
   };
+  /** volume24h is the token's total across all pools. */
   market: {
     price: string;
     change1h: string;
@@ -26,7 +27,8 @@ export interface SummaryInput {
     marketCap: string;
     oldestPoolAge: string;
   };
-  topPools: { pair: string; dex: string; liquidity: string; volume24h: string }[];
+  /** The three largest pools only; the token may trade in more. */
+  largestPools: { pair: string; dex: string; liquidity: string; volume24h: string }[];
   holders: { count: string; top10SharePct: string } | null;
   safety: {
     score: string;
@@ -91,7 +93,7 @@ export function buildSummaryInput(src: SummarySource): SummaryInput {
       marketCap: formatUsdCompact(token.marketCapUsd),
       oldestPoolAge: formatAge(src.oldestPoolCreatedAt, src.now),
     },
-    topPools: src.pools.slice(0, 3).map((p) => ({
+    largestPools: src.pools.slice(0, 3).map((p) => ({
       pair: cleanText(p.name, MAX_FIELD) ?? "?",
       dex: cleanText(p.dex?.name, MAX_FIELD) ?? "?",
       liquidity: formatUsdCompact(p.liquidityUsd),

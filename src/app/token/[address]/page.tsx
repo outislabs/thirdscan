@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AiSummaryCard } from "@/components/token/ai-summary-card";
+import { AiSummaryCard, AiSummarySkeleton } from "@/components/token/ai-summary-card";
 import { TokenChart } from "@/components/token/token-chart";
 import { TokenHeader } from "@/components/token/token-header";
 import { TokenHolders } from "@/components/token/token-holders";
@@ -71,7 +71,9 @@ export default async function TokenPage({ params }: PageProps<"/token/[address]"
           </Suspense>
         </div>
         <aside className="min-w-0 space-y-4">
-          <AiSummaryCard />
+          <Suspense fallback={<AiSummarySkeleton />}>
+            <AiSummaryCard network={network} address={address} now={now} />
+          </Suspense>
           <Suspense fallback={<CardSkeleton title="Safety score" lines={7} />}>
             <TokenSafety network={network} address={address} now={now} />
           </Suspense>
