@@ -18,6 +18,8 @@ export interface NetworkConfig {
   addressPattern: RegExp;
   /** Block explorer token page, e.g. Solscan. */
   explorerTokenUrl: (address: string) => string;
+  /** Block explorer wallet/account page. */
+  explorerAccountUrl: (address: string) => string;
   enabled: boolean;
 }
 
@@ -32,6 +34,7 @@ export const NETWORKS = {
     assetPlatformId: "solana",
     addressPattern: BASE58_ADDRESS,
     explorerTokenUrl: (a: string) => `https://solscan.io/token/${a}`,
+    explorerAccountUrl: (a: string) => `https://solscan.io/account/${a}`,
     enabled: true,
   },
   // Listed so the shape is exercised; not enabled yet.
@@ -42,6 +45,7 @@ export const NETWORKS = {
     assetPlatformId: "ethereum",
     addressPattern: EVM_ADDRESS,
     explorerTokenUrl: (a: string) => `https://etherscan.io/token/${a}`,
+    explorerAccountUrl: (a: string) => `https://etherscan.io/address/${a}`,
     enabled: false,
   },
   base: {
@@ -51,6 +55,7 @@ export const NETWORKS = {
     assetPlatformId: "base",
     addressPattern: EVM_ADDRESS,
     explorerTokenUrl: (a: string) => `https://basescan.org/token/${a}`,
+    explorerAccountUrl: (a: string) => `https://basescan.org/address/${a}`,
     enabled: false,
   },
 } as const satisfies Record<string, NetworkConfig>;

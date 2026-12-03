@@ -138,7 +138,12 @@ function poolAgeCheck(createdAt: string | null, now: number): SafetyCheck {
   const t = createdAt ? Date.parse(createdAt) : NaN;
   if (Number.isNaN(t)) return check("pool_age", label, "unknown", "Pool creation date unavailable.");
   const days = Math.max(0, (now - t) / DAY_MS);
-  const age = days < 1 ? `${Math.max(1, Math.round(days * 24))}h` : `${Math.floor(days)}d`;
+  const age =
+    days < 1
+      ? `${Math.max(1, Math.round(days * 24))}h`
+      : days < 365
+        ? `${Math.floor(days)}d`
+        : `${(days / 365).toFixed(1)}y`;
   const reason = `Oldest pool is ${age} old.`;
   if (days >= THRESHOLDS.poolAgePass) return check("pool_age", label, "pass", reason);
   if (days >= THRESHOLDS.poolAgeWarn) return check("pool_age", label, "warn", reason);

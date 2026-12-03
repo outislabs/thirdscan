@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AiSummaryCard } from "@/components/token/ai-summary-card";
 import { TokenChart } from "@/components/token/token-chart";
 import { TokenHeader } from "@/components/token/token-header";
+import { TokenHolders } from "@/components/token/token-holders";
 import { TokenPools } from "@/components/token/token-pools";
+import { TokenSafety } from "@/components/token/token-safety";
 import { TokenStats } from "@/components/token/token-stats";
 import { CardSkeleton, Skeleton } from "@/components/ui/card";
 import { DEFAULT_NETWORK, isValidAddress } from "@/lib/networks";
@@ -67,7 +70,15 @@ export default async function TokenPage({ params }: PageProps<"/token/[address]"
             <TokenPools network={network} address={address} now={now} />
           </Suspense>
         </div>
-        <aside className="min-w-0 space-y-4" />
+        <aside className="min-w-0 space-y-4">
+          <AiSummaryCard />
+          <Suspense fallback={<CardSkeleton title="Safety score" lines={7} />}>
+            <TokenSafety network={network} address={address} now={now} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton title="Holders" lines={8} />}>
+            <TokenHolders network={network} address={address} />
+          </Suspense>
+        </aside>
       </div>
     </div>
   );

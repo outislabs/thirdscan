@@ -50,7 +50,7 @@ export async function TokenPools({ network, address, now }: { network: NetworkId
                 const change = isQuote ? null : p.priceChange.h24;
                 return (
                 <tr key={p.id} className="hover:bg-surface-2">
-                  <td className={`${td} max-w-36 truncate font-medium sm:max-w-none`}>
+                  <td className={`${td} max-w-36 truncate font-medium sm:max-w-64`}>
                     <a
                       href={`https://www.geckoterminal.com/${NETWORKS[network].onchainId}/pools/${p.address}`}
                       target="_blank"
