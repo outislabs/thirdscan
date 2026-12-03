@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { TokenSearch } from "@/components/token-search";
 
 const LINKS = [
   { href: "/", label: "Tokens" },
@@ -48,7 +49,11 @@ export function TopNav() {
             );
           })}
         </ul>
+        <TokenSearch className="ml-auto hidden w-80 md:block" />
       </nav>
+      <div className="border-t border-border px-4 py-2 md:hidden">
+        <TokenSearch />
+      </div>
     </header>
   );
 }
