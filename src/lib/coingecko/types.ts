@@ -249,3 +249,34 @@ export interface OhlcvResponse {
     quote?: { name: string; symbol: string; address: string };
   };
 }
+
+// ---------- Real world assets (RWA) ----------
+
+export type RwaAssetType = "stock" | "etf" | "commodity";
+
+/** `/rwas/list` item: an underlying asset such as Apple (symbol = ticker). */
+export interface RwaListItem {
+  id: string;
+  symbol: string;
+  name: string;
+  asset_type: RwaAssetType;
+}
+
+/** A token issued against an RWA. `id` is also a coin ID. */
+export interface RwaToken {
+  id: string;
+  symbol: string;
+  name: string;
+  /** Asset platform ID -> contract address. */
+  platforms: Record<string, string>;
+}
+
+/** `/rwas/issuers/{id}` */
+export interface RwaIssuer {
+  id: string;
+  name: string;
+  market_cap: number | null;
+  volume_24h: number | null;
+  tokens: RwaToken[];
+  updated_at: string | null;
+}

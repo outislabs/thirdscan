@@ -27,6 +27,7 @@ export const TTL = {
   coin: 60,
   categories: 300,
   categoriesList: 3600,
+  rwa: 3600,
 } as const;
 
 const REQUEST_TIMEOUT_MS = 10_000;
