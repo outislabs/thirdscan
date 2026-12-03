@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { TokenChart } from "@/components/token/token-chart";
 import { TokenHeader } from "@/components/token/token-header";
 import { TokenPools } from "@/components/token/token-pools";
 import { TokenStats } from "@/components/token/token-stats";
@@ -58,6 +59,9 @@ export default async function TokenPage({ params }: PageProps<"/token/[address]"
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <Suspense fallback={<StatsSkeleton />}>
             <TokenStats network={network} token={token} now={now} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton title="Price" lines={8} />}>
+            <TokenChart network={network} address={address} />
           </Suspense>
           <Suspense fallback={<CardSkeleton title="Top pools" lines={6} />}>
             <TokenPools network={network} address={address} now={now} />
