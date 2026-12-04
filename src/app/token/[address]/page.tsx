@@ -8,7 +8,7 @@ import { TokenHolders } from "@/components/token/token-holders";
 import { TokenPools } from "@/components/token/token-pools";
 import { SafetySkeleton, TokenSafety } from "@/components/token/token-safety";
 import { StatsSkeleton, TokenStats } from "@/components/token/token-stats";
-import { CardSkeleton } from "@/components/ui/card";
+import { Card, CardSkeleton, Skeleton } from "@/components/ui/card";
 import { DEFAULT_NETWORK, isValidAddress } from "@/lib/networks";
 import { loadToken, requestNow } from "@/lib/token-data";
 
@@ -58,7 +58,13 @@ export default async function TokenPage({ params }: PageProps<"/token/[address]"
           </div>
         </section>
         <div className="order-4 min-w-0">
-          <Suspense fallback={<CardSkeleton title="Price chart" lines={8} />}>
+          <Suspense
+            fallback={
+              <Card title="Price chart">
+                <Skeleton className="h-72 w-full rounded-xl opacity-60 sm:h-80" />
+              </Card>
+            }
+          >
             <TokenChart network={network} address={address} />
           </Suspense>
         </div>

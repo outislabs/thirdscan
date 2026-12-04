@@ -109,7 +109,8 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
           </p>
         </div>
         <p className="max-w-md text-xs text-subtle sm:text-right">
-          DEX volume across tracked sector tokens. Changes are market-cap weighted; share Δ is vs 7 days ago.
+          Solana DEX volume across tracked sector tokens. Each token counts once, in the first sector listed. Changes
+          are market-cap weighted; share Δ is vs 7 days ago.
         </p>
       </div>
 
