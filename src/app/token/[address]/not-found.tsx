@@ -12,7 +12,7 @@ export default function TokenNotFound() {
         That address isn&apos;t a Solana token CoinGecko tracks. Check the contract address, or search by name.
       </p>
       <Link
-        href="/"
+        href="/tokens"
         className="mt-7 inline-block rounded-xl border border-border bg-surface-2 px-4 py-2.5 text-sm hover:border-border-strong"
       >
         Back to trending

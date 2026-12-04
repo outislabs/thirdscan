@@ -20,7 +20,7 @@ export default function TokenError({ reset }: { error: Error & { digest?: string
         >
           Try again
         </button>
-        <Link href="/" className="rounded-xl border border-border bg-surface-2 px-4 py-2.5 text-sm hover:border-border-strong">
+        <Link href="/tokens" className="rounded-xl border border-border bg-surface-2 px-4 py-2.5 text-sm hover:border-border-strong">
           Back to trending
         </Link>
       </div>

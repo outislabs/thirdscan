@@ -22,28 +22,6 @@ function Icon({ size = 18, children, ...rest }: IconProps & { children: React.Re
   );
 }
 
-export const TokensIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="9" cy="9" r="5.5" />
-    <path d="M14.5 9.6a5.5 5.5 0 1 1-4.9 4.9" />
-  </Icon>
-);
-
-export const StocksIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M7 4v3M7 15v5M17 4v5M17 17v3" />
-    <rect x="5" y="7" width="4" height="8" rx="1" />
-    <rect x="15" y="9" width="4" height="8" rx="1" />
-  </Icon>
-);
-
-export const SectorsIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M12 3a9 9 0 1 0 9 9h-9z" />
-    <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
-  </Icon>
-);
-
 export const SearchIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="11" cy="11" r="6.5" />

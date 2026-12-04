@@ -31,7 +31,8 @@ Import the repo in Vercel and add `COINGECKO_API_KEY`, `ANTHROPIC_API_KEY`, `FIN
 ```
 src/
   app/
-    page.tsx                  Tokens: live "Trending on Solana" table
+    page.tsx                  Pulse (home)
+    tokens/                   Tokens: live "Trending on Solana" table
     token/[address]/          Token intelligence page (+ not-found, error)
     stocks/                   Tokenized Stocks Radar
     sectors/                  Sector Rotation
