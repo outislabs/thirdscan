@@ -161,7 +161,7 @@ The summary card uses **Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anth
   ```
 - **Storage: Supabase (Postgres).** Snapshots live in the `sector_snapshots` table, one row per UTC day. Create it by running [`supabase/migrations/20261204000000_sector_snapshots.sql`](supabase/migrations/20261204000000_sector_snapshots.sql) in the Supabase SQL editor (or `supabase db push` with the CLI linked to the project). Row level security is on with no policies, and `anon`/`authenticated` have no grants, so the table is only reachable with the service role key. The app talks to Supabase's REST API from the server only (`lib/supabase/server.ts` imports `server-only`). `SUPABASE_SERVICE_ROLE_KEY` must never be given a `NEXT_PUBLIC_` prefix. Reads are cached for 5 minutes and refreshed when the cron writes. If Supabase isn't configured or the table is missing, the page still works and shows only today, with a notice.
 - **Caching and limits.**
-  - Membership is cached for 15 minutes to a day (about 30 CoinGecko calls when cold).
+  - Membership is cached for 15 minutes to a day (about 40 CoinGecko calls when cold).
   - Volumes are cached for 30 minutes (about 110 calls); stock tokens reuse the radar's cached screen.
   - The page refreshes every 5 minutes while open.
 
