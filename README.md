@@ -45,6 +45,8 @@ src/
       sectors
       cron/sector-snapshot      Daily Vercel Cron (CRON_SECRET)
       cron/sector-backfill      One-off estimated 30-day history (CRON_SECRET)
+      cron/signals              Signal detection, every 10 min via Supabase pg_cron (CRON_SECRET)
+      signals                   Signal feed (newest first, filter + cursor)
       categories
   components/                 UI (nav, search, tables, token page cards)
   lib/
@@ -57,6 +59,7 @@ src/
     stock-quotes/             Server-only Finnhub quote client
     market-hours.ts           US market calendar (holidays, early closes)
     sectors/                  Sector membership, overview, snapshots, history
+    signals/                  Signals engine: config, pure detectors, dedupe, schedule, store, runner
     supabase/                 Server-only Supabase REST client
     token-markets.ts          Solana DEX price/volume/liquidity for many tokens
     cron-auth.ts              CRON_SECRET check for cron routes
@@ -90,6 +93,7 @@ src/
 | `GET /api/stocks` | Tokenized Stocks Radar rows, market status and quote notices |
 | `GET /api/sectors` | Sector volumes, shares, market-cap-weighted changes and top 5 tokens |
 | `GET /api/categories?order=market_cap_desc` | Categories with market data (`?list=1` for IDs only) |
+| `GET /api/signals?category=risk&before={ISO}&limit=50` | Detected signals, newest first. `category`: `all`, `tokens`, `stocks`, `risk`, `market` |
 
 Unknown or disabled networks return `404`, invalid params return `400`, and upstream rate limits return `429`.
 
@@ -165,6 +169,46 @@ The summary card uses **Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anth
   - Membership is cached for 15 minutes to a day (about 40 CoinGecko calls when cold).
   - Volumes are cached for 30 minutes (about 110 calls); stock tokens reuse the radar's cached screen.
   - The page refreshes every 5 minutes while open.
+
+## Signals
+
+Thirdscan watches Solana for events and explains each one in a sentence, e.g. "FIONA 1h volume 3.5× its hourly average". The engine lives in `lib/signals/`. Detectors are pure functions with unit tests, and every threshold is in `lib/signals/config.ts`.
+
+| Signal | Source | Fires when (defaults) |
+| --- | --- | --- |
+| Volume spike | Trending pools (2 pages) | 1h volume ≥ 3× the pool's average hour before it (only hours the pool existed, up to 23) and ≥ $25K |
+| Buy/sell pressure | Trending pools | ≥ 70% of the hour's unique wallets on one side, with ≥ 100 trades and ≥ $20K volume. Unique wallets, not trade counts, so bots can't fake it as cheaply |
+| New pool | Pool megafilter (`/onchain/pools/megafilter`) | Created in the last hour with ≥ $50K liquidity and ≥ 5 trades. Pools claiming more than 2× the token's FDV in liquidity, and new tokens using a major coin's symbol (BTC, SOL, USDC…), are dropped as fakes |
+| Whale trade | Trades of the 10 busiest trending pools (`/pools/{pool}/trades`, min USD filter) | One swap ≥ $25K that is also ≥ 2% of the pool's liquidity; anomalous trades skipped |
+| Liquidity pulled | Pool liquidity vs an earlier reading | ≥ 30% gone beyond what the price move explains. A constant-product pool's USD liquidity scales with √(base price × quote price), so a 50% dump alone cuts it ~29%; the earlier reading is scaled by that before comparing |
+| Holder surge | Holder count from token info vs an earlier reading | +10% and +500 holders within 30 min to 6 h |
+| Off-hours move | Stocks radar | US market shut and the token is ≥ 3% from the stock's last close ("check ratio" rows skipped) |
+| Sector shift | Sector overview vs the previous live daily snapshot | A sector's share of tracked volume moves ≥ 3 pts, or one sector overtakes another (both ≥ 5%) |
+| Risk | Safety score of the top 15 trending tokens | Score below 40 (same score as the token page), or flagged as a honeypot |
+
+- **Severity.** Each signal is low, medium or high from a three-step ladder in the config (e.g. volume spike 3× / 5× / 10×).
+- **De-duplication.** After a signal, the same type on the same subject stays quiet for a cooldown (2 h for spikes and pressure, 6 h for liquidity and holders, a day for sectors and risk) unless it gets more severe. Trades and pool launches are reported once. Each signal's storage key includes its cooldown window and severity, so two overlapping runs can't insert it twice.
+- **Storage: Supabase.** Apply [`supabase/migrations/20261204120000_signals.sql`](supabase/migrations/20261204120000_signals.sql) the same way as the snapshot migration. It creates `signals` (kept 14 days), `signal_readings` (earlier pool liquidity and holder counts, kept 24 h) and `signal_runs` (a lock, the last run and its stats per detector group). Row level security is on with no policies and no grants for `anon`/`authenticated`.
+
+### How detection runs
+
+Vercel Hobby crons run once a day, so a Supabase **pg_cron** job calls `/api/cron/signals` every 10 minutes with the `CRON_SECRET`. The route answers immediately and runs detection after responding. The SQL to set it up, with the URL and secret kept in Supabase Vault, is in [`supabase/cron/signals-schedule.sql`](supabase/cron/signals-schedule.sql).
+
+The detectors run in three groups, each on its own schedule:
+
+| Group | Every | Work | CoinGecko calls |
+| --- | --- | --- | --- |
+| fast | 10 min | Trending pools, new pools, whale trades, liquidity readings | ~13 |
+| slow | 30 min | Safety + holders of 15 trending tokens, stocks radar, pruning | ~50 |
+| sectors | 3 h | Sector overview and share shifts | up to ~110 (shared with `/sectors`' cache) |
+
+That is about 7.5K calls a day, or ~45% of the Analyst plan's 500K a month, before page traffic.
+
+- **Locking.** Each group takes a lock in `signal_runs` with one conditional update (free or expired, and due), so overlapping triggers run it once. A run that dies releases its lock after 5 minutes.
+- **Fallback.** Opening the signal feed checks whether a group is overdue and, if so, runs it after the response. If the cron job stops, signals still update while people are looking.
+- **Budget guard.** Once an hour the runner reads the month's usage from `/key` (1 call). If the pace projects above 80% of the monthly budget, the fast group slows to every 15 minutes; above 90%, to every 20.
+- **Failures.** A failed group records its error in `signal_runs`, keeps its last stats and is retried on the next tick. One group failing doesn't stop the others.
+- **Manual run.** `curl -H "Authorization: Bearer $CRON_SECRET" "https://<your-app>/api/cron/signals?wait=1"` runs the due groups and returns a report.
 
 ---
 

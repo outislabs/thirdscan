@@ -38,9 +38,9 @@ function config() {
 }
 
 export interface RestOptions {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
-  /** PostgREST Prefer header, e.g. "resolution=merge-duplicates". */
+  /** PostgREST Prefer header, e.g. "resolution=merge-duplicates" or "return=representation". */
   prefer?: string;
   /** Seconds to keep a GET in the Next.js data cache (0 = no cache). */
   revalidate?: number;

@@ -5,8 +5,10 @@ import { cgFetch, TTL } from "./client";
 import {
   normalizePools,
   normalizeSearchTokens,
+  normalizeTrades,
   type PoolRow,
   type TokenSearchResult,
+  type TradeRow,
 } from "./normalize";
 import type {
   JsonApiList,
@@ -18,6 +20,7 @@ import type {
   TokenInfoResource,
   TokenResource,
   TopHoldersResource,
+  TradeResource,
   TrendingDuration,
 } from "./types";
 
@@ -224,4 +227,46 @@ export async function searchTokens(
     tags: [`search:${network}`],
   });
   return normalizeSearchTokens(res, query, limit);
+}
+
+/**
+ * Pools created in the last `maxAgeHours` with at least `minLiquidityUsd`,
+ * newest first, via the pool megafilter (`/onchain/pools/megafilter`). One
+ * call covers what would take dozens of `/new_pools` pages on Solana.
+ */
+export async function getRecentPoolsWithLiquidity(
+  network: NetworkId,
+  opts: { minLiquidityUsd: number; maxAgeHours: number; page?: number },
+): Promise<PoolRow[]> {
+  const { onchainId } = getNetwork(network);
+  const res = await cgFetch<JsonApiList<PoolResource>>("/onchain/pools/megafilter", {
+    params: {
+      networks: onchainId,
+      reserve_in_usd_min: opts.minLiquidityUsd,
+      pool_created_hour_max: opts.maxAgeHours,
+      sort: "pool_created_at_desc",
+      include: DEFAULT_POOL_INCLUDE.join(","),
+      page: opts.page && opts.page > 1 ? opts.page : undefined,
+    },
+    revalidate: TTL.onchain,
+    tags: [`pools:megafilter:${network}`],
+  });
+  return normalizePools(res);
+}
+
+/**
+ * A pool's trades in the last 24h (up to 300) of at least `minUsd`, newest
+ * first (`/onchain/networks/{network}/pools/{pool}/trades`).
+ */
+export async function getPoolTrades(network: NetworkId, pool: string, minUsd: number): Promise<TradeRow[]> {
+  const { onchainId } = getNetwork(network);
+  const res = await cgFetch<JsonApiList<TradeResource>>(
+    `/onchain/networks/${onchainId}/pools/${encodeURIComponent(pool)}/trades`,
+    {
+      params: { trade_volume_in_usd_greater_than: minUsd },
+      revalidate: TTL.onchain,
+      tags: [`trades:${network}:${pool}`],
+    },
+  );
+  return normalizeTrades(res);
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normalizeTrades } from "@/lib/coingecko/normalize";
 import { duration, ordinal, pctSigned, ptsSigned, severityFor, signalKey, usdShort } from "./build";
+import { pickBaselines } from "./baseline";
 import { selectNew, type RecentSignal } from "./dedupe";
 import { detectVolumeSpikes } from "./detectors/pools";
 import { budgetCheckDue, dueGroups, fastIntervalMinutes, isDue, projectedShare } from "./schedule";
@@ -138,5 +139,29 @@ describe("normalizeTrades", () => {
     expect(rows.map((r) => r.txHash)).toEqual(["B", "A"]);
     expect(rows[0]).toMatchObject({ kind: "sell", isAnomalous: true });
     expect(rows[1].volumeUsd).toBeCloseTo(11264.12);
+  });
+});
+
+describe("pickBaselines", () => {
+  const r = (subject: string, minutesAgo: number) => ({ subject, readAt: NOW - minutesAgo * MIN });
+  const gaps = { minGapMinutes: 10, maxGapMinutes: 360 };
+
+  it("prefers the oldest reading within the last hour", () => {
+    const m = pickBaselines([r("A", 5), r("A", 15), r("A", 55), r("A", 120)], NOW, gaps);
+    expect(m.get("A")!.readAt).toBe(NOW - 55 * MIN);
+  });
+
+  it("falls back to the newest older reading after a pause in runs", () => {
+    const m = pickBaselines([r("B", 300), r("B", 90), r("B", 400)], NOW, gaps);
+    expect(m.get("B")!.readAt).toBe(NOW - 90 * MIN);
+  });
+
+  it("ignores readings that are too new or too old", () => {
+    expect(pickBaselines([r("C", 5), r("C", 400)], NOW, gaps).size).toBe(0);
+  });
+
+  it("widens the preferred window when the minimum gap is longer", () => {
+    const m = pickBaselines([r("D", 20), r("D", 80)], NOW, { minGapMinutes: 90, maxGapMinutes: 360 });
+    expect(m.size).toBe(0);
   });
 });
