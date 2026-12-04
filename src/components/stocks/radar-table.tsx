@@ -15,7 +15,7 @@ const COLUMNS: { key: SortKey; label: string; numeric: boolean; firstDir: Dir }[
   { key: "issuer", label: "Issuer", numeric: false, firstDir: "asc" },
   { key: "token", label: "Token price", numeric: true, firstDir: "desc" },
   { key: "stock", label: "Stock price", numeric: true, firstDir: "desc" },
-  { key: "gap", label: "Premium / discount", numeric: true, firstDir: "desc" },
+  { key: "gap", label: "Premium / discount", numeric: true, firstDir: "desc" }, // renamed while the market is shut
   { key: "volume", label: "Volume 24h", numeric: true, firstDir: "desc" },
   { key: "liquidity", label: "Liquidity", numeric: true, firstDir: "desc" },
 ];
@@ -48,7 +48,10 @@ function sortRows(rows: RadarRow[], key: SortKey, dir: Dir): RadarRow[] {
   });
 }
 
-function Premium({ row }: { row: RadarRow }) {
+/** While the stock market is shut the gap is the token's move since the last close. */
+const gapLabel = (marketOpen: boolean) => (marketOpen ? "Premium / discount" : "Off-hours move");
+
+function Premium({ row, marketOpen }: { row: RadarRow; marketOpen: boolean }) {
   if (row.flag === "no_quote") return <span className="text-subtle">—</span>;
   if (row.flag === "check_ratio") {
     return (
@@ -63,7 +66,11 @@ function Premium({ row }: { row: RadarRow }) {
   return (
     <span className={`font-medium ${color}`}>
       {formatPercent(p)}
-      <span className="sr-only">{p > 0 ? " premium" : p < 0 ? " discount" : ""}</span>
+      <span className="sr-only">
+        {marketOpen
+          ? p > 0 ? " premium" : p < 0 ? " discount" : ""
+          : p > 0 ? " above the last close" : p < 0 ? " below the last close" : ""}
+      </span>
     </span>
   );
 }
@@ -71,7 +78,10 @@ function Premium({ row }: { row: RadarRow }) {
 const th = "px-3 py-2.5 font-medium whitespace-nowrap";
 const td = "px-3 py-3 whitespace-nowrap tabular-nums";
 /** Keeps the ticker visible while the rest of the table scrolls sideways on phones. */
-const stickyCell = "sticky left-0 z-10 bg-surface group-hover:bg-surface-2";
+const stickyCell = "sticky left-0 z-10 group-hover:bg-surface-2";
+/** Opaque cell backgrounds (sticky cells can't be see-through); wide rows get a warn tint. */
+const rowBg = "bg-surface";
+const wideBg = "bg-[color-mix(in_srgb,var(--color-warn)_6%,var(--color-surface))]";
 
 export function RadarTable({ rows, marketOpen }: { rows: RadarRow[]; marketOpen: boolean }) {
   const router = useRouter();
@@ -114,15 +124,18 @@ export function RadarTable({ rows, marketOpen }: { rows: RadarRow[]; marketOpen:
                       active ? "text-foreground" : ""
                     }`}
                   >
-                    {c.label}
+                    {c.key === "gap" ? gapLabel(marketOpen) : c.label}
                     <span aria-hidden className={active ? "" : "opacity-0"}>
                       {sort.dir === "asc" ? "↑" : "↓"}
                     </span>
                   </button>
+                  {c.key === "gap" && !marketOpen && (
+                    <span className="block text-[10px] font-normal text-subtle">24/7 token · stock closed</span>
+                  )}
                 </th>
               );
             })}
-            <th scope="col" className={th}>Market</th>
+            <th scope="col" className={th}>Stock market</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -137,9 +150,13 @@ export function RadarTable({ rows, marketOpen }: { rows: RadarRow[]; marketOpen:
                   if ((e.target as HTMLElement).closest("a")) return;
                   router.push(href);
                 }}
-                className={`group cursor-pointer transition-colors hover:bg-surface-2 ${wide ? "bg-warn/[0.06]" : ""}`}
+                className={`group cursor-pointer transition-colors hover:bg-surface-2 ${wide ? wideBg : ""}`}
               >
-                <td className={`${stickyCell} max-w-44 py-2.5 sm:max-w-60 ${wide ? "shadow-[inset_3px_0_0_var(--color-warn)]" : ""}`}>
+                <td
+                  className={`${stickyCell} max-w-44 py-2.5 sm:max-w-60 ${
+                    wide ? `${wideBg} shadow-[inset_3px_0_0_var(--color-warn)]` : rowBg
+                  }`}
+                >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <TokenAvatar src={r.imageUrl} symbol={r.ticker} />
                     <div className="min-w-0">
@@ -161,18 +178,18 @@ export function RadarTable({ rows, marketOpen }: { rows: RadarRow[]; marketOpen:
                 <td className={`${td} text-right font-mono`}>{formatPrice(r.tokenPriceUsd)}</td>
                 <td className={`${td} text-right font-mono`}>{formatPrice(r.stockPriceUsd)}</td>
                 <td className={`${td} text-right`}>
-                  <Premium row={r} />
+                  <Premium row={r} marketOpen={marketOpen} />
                 </td>
                 <td className={`${td} text-right`}>{formatUsdCompact(r.volume24hUsd)}</td>
                 <td className={`${td} text-right`}>{formatUsdCompact(r.liquidityUsd)}</td>
                 <td className={`${td} text-xs`}>
                   {marketOpen ? (
                     <span className="inline-flex items-center gap-1.5 text-up">
-                      <span aria-hidden className="size-1.5 rounded-full bg-up" /> Open
+                      <span aria-hidden className="size-1.5 rounded-full bg-up" /> Open · live
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-muted">
-                      <span aria-hidden className="size-1.5 rounded-full bg-subtle" /> Closed · vs last close
+                      <span aria-hidden className="size-1.5 rounded-full bg-subtle" /> Off-hours · vs last close
                     </span>
                   )}
                 </td>
@@ -182,8 +199,11 @@ export function RadarTable({ rows, marketOpen }: { rows: RadarRow[]; marketOpen:
         </tbody>
       </table>
       <p className="border-t border-border px-3 py-2 text-xs text-subtle">
-        Premium/discount = (token price − stock price) ÷ stock price. Gaps of {WIDE_GAP_PCT}% or more are highlighted;
-        gaps over 20% are marked “check ratio”, since the token may not equal one share.
+        {marketOpen
+          ? "Premium/discount = (token price − stock price) ÷ stock price."
+          : "Off-hours move = (token price − stock’s last close) ÷ last close."}{" "}
+        Moves of {WIDE_GAP_PCT}% or more are highlighted; over 20% are marked “check ratio”, since the token may not
+        equal one share.
       </p>
     </div>
   );

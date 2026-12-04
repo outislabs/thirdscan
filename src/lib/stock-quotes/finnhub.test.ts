@@ -89,6 +89,12 @@ describe("fetchQuote", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("treats 403 (symbol not covered) as no quote rather than an error", async () => {
+    fetchMock.mockResolvedValue(Response.json({ error: "You don't have access to this resource." }, { status: 403 }));
+    const { fetchQuote } = await import("./finnhub");
+    await expect(fetchQuote("0700.HK")).resolves.toBeNull();
+  });
+
   it("maps other errors to StockQuoteError", async () => {
     fetchMock.mockResolvedValueOnce(new Response("bad", { status: 401 }));
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));

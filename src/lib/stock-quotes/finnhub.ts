@@ -42,7 +42,7 @@ export class StockQuoteRateLimitError extends StockQuoteError {
   }
 }
 
-/** Raw `/quote` response. Unknown symbols come back as all zeros. */
+/** Raw `/quote` response. Some unknown symbols come back as all zeros, others as 403. */
 export interface FinnhubQuote {
   /** Current price (last trade; the regular-session close once the market shuts). */
   c: number;
@@ -67,7 +67,7 @@ export interface StockQuote {
   asOf: number;
 }
 
-/** Normalize a Finnhub quote; null when Finnhub has no data for the symbol. */
+/** Normalize a Finnhub quote; null when it's the all-zero "no data" reply. */
 export function toStockQuote(ticker: string, q: FinnhubQuote): StockQuote | null {
   if (!q || !Number.isFinite(q.c) || q.c <= 0 || !q.t) return null;
   return {
@@ -147,6 +147,13 @@ export async function fetchQuote(ticker: string): Promise<StockQuote | null> {
     limiter.coolDown(retryAfter * 1000);
     await res.body?.cancel();
     throw new StockQuoteRateLimitError(retryAfter);
+  }
+  if (res.status === 403) {
+    // Finnhub answers 403 for symbols the plan doesn't cover (e.g. non-US
+    // listings): treat as "no quote" so it's cached, not retried every load.
+    // A bad key is a 401, which still throws below.
+    await res.body?.cancel();
+    return null;
   }
   if (!res.ok) {
     await res.body?.cancel();

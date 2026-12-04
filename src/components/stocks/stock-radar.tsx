@@ -34,7 +34,7 @@ export async function StockRadar({ network }: { network: NetworkId }) {
     <div className="space-y-3">
       <MarketBanner data={data} />
       <p className="text-xs text-muted">
-        {data.rows.length} tokens · {wide} with a gap of 1% or more
+        {data.rows.length} tokens · {wide} {data.market.isOpen ? "with a gap" : "moved"} of 1% or more
         {data.missingQuotes > 0 && data.quotesNotice !== "unavailable" && ` · ${data.missingQuotes} without a stock price`}
       </p>
       <RadarTable rows={data.rows} marketOpen={data.market.isOpen} />
