@@ -13,7 +13,7 @@ import type { NetworkId } from "@/lib/networks";
 
 export type Sparklines = Record<string, number[]>;
 
-export const SPARKLINE_TTL = { trending: 600, stocks: 1800 } as const;
+export const SPARKLINE_TTL = { trending: 600, stocks: 3600 } as const;
 const CONCURRENCY = 6;
 
 type Candle = [number, number, number, number, number, number];

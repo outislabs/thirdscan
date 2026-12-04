@@ -138,6 +138,7 @@ The summary card uses **Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anth
   - A liquidity screen over every stock token runs at most every 30 minutes (~45 calls).
   - The tokens that pass get fresh prices every 30 seconds (~4 calls).
   - Stock quotes are cached per ticker for 2 minutes while the market is open and 30 minutes while it's closed.
+  - The 24h token sparklines are cached for an hour (one call per token), and the page refreshes every 3 minutes while open.
   - Finnhub's free plan allows about 60 calls a minute, one ticker per call, so calls go through a limiter at 50 a minute and back off on `429`. On a cold cache, the first load may show some rows without a stock price; they fill in on the next refresh.
   - Nothing is fetched unless someone opens the page.
 - **Failures.** If Finnhub is down, rate-limited or not configured, the radar still lists the tokens with a notice, and the gap columns stay empty.
