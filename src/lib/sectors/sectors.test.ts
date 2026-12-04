@@ -110,6 +110,13 @@ describe("snapshots and rotation", () => {
     expect(shareChange(series, "defi")).toBe(-15);
     expect(shareChange(series, "memes", 3)).toBeNull();
   });
+
+  it("doesn't compare a live share with an estimate", () => {
+    const mixed = rotationSeries([snap("2026-11-27", 30, true), snap("2026-12-04", 45)]);
+    expect(shareChange(mixed, "memes")).toBeNull();
+    const estimates = rotationSeries([snap("2026-11-27", 30, true), snap("2026-12-04", 45, true)]);
+    expect(shareChange(estimates, "memes")).toBe(15);
+  });
 });
 
 describe("estimateSnapshots", () => {

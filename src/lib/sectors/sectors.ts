@@ -22,14 +22,19 @@ export interface SectorDef {
   color: string;
 }
 
-/** In priority order: a token in several sectors is counted in the first. */
+/**
+ * Priority order (a token in several sectors counts for the first) and stack
+ * order in the rotation chart. Colours are categorical steps validated for the
+ * dark surface in this order (lightness band, CVD and normal-vision separation
+ * of neighbours, 3:1 contrast); they avoid the up/down greens and reds.
+ */
 export const SECTORS: readonly SectorDef[] = [
-  { id: "stocks", name: "Tokenized stocks", coingeckoCategories: [], onchainCategories: [], color: "#5b9cf6" },
-  { id: "rwa", name: "RWA", coingeckoCategories: ["real-world-assets-rwa"], onchainCategories: [], color: "#f5b84a" },
-  { id: "depin", name: "DePIN", coingeckoCategories: ["depin"], onchainCategories: [], color: "#2fc4b2" },
-  { id: "ai", name: "AI", coingeckoCategories: ["artificial-intelligence", "ai-agents"], onchainCategories: [], color: "#8b7cf6" },
-  { id: "memes", name: "Memes", coingeckoCategories: ["solana-meme-coins"], onchainCategories: ["pump-fun"], color: "#f2545b" },
-  { id: "defi", name: "DeFi", coingeckoCategories: ["decentralized-finance-defi"], onchainCategories: [], color: "#2fd17a" },
+  { id: "stocks", name: "Tokenized stocks", coingeckoCategories: [], onchainCategories: [], color: "#338ced" },
+  { id: "rwa", name: "RWA", coingeckoCategories: ["real-world-assets-rwa"], onchainCategories: [], color: "#d28e05" },
+  { id: "depin", name: "DePIN", coingeckoCategories: ["depin"], onchainCategories: [], color: "#e24d8b" },
+  { id: "ai", name: "AI", coingeckoCategories: ["artificial-intelligence", "ai-agents"], onchainCategories: [], color: "#9887ef" },
+  { id: "memes", name: "Memes", coingeckoCategories: ["solana-meme-coins"], onchainCategories: ["pump-fun"], color: "#e76624" },
+  { id: "defi", name: "DeFi", coingeckoCategories: ["decentralized-finance-defi"], onchainCategories: [], color: "#00a888" },
 ];
 
 export const SECTOR_IDS = SECTORS.map((s) => s.id);
@@ -220,12 +225,17 @@ export function rotationSeries(snapshots: SectorSnapshot[]): SectorSnapshot[] {
   return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** Change in share (percentage points) from `days` before the latest snapshot to the latest. */
+/**
+ * Change in share (percentage points) from `days` before the latest snapshot
+ * to the latest. Null when either end is an estimate and the other isn't:
+ * the two are measured differently, so the difference would mostly be method.
+ */
 export function shareChange(series: SectorSnapshot[], id: SectorId, days = 7): number | null {
   const latest = series.at(-1);
   if (!latest) return null;
   const target = new Date(Date.parse(`${latest.day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
   const past = series.find((s) => s.day === target);
+  if (past && past.estimated !== latest.estimated) return null;
   const now = latest.sectors[id]?.sharePct;
   const then = past?.sectors[id]?.sharePct;
   return now === undefined || then === undefined ? null : now - then;
