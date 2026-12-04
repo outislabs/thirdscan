@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ago, HOUR, MIN, NOW, pool } from "../test-fixtures";
+import type { PoolRow } from "@/lib/coingecko/normalize";
 import {
   detectLiquidityPulled,
+  fakeLaunchReason,
   detectNewPools,
   detectPressure,
   detectVolumeSpikes,
@@ -74,32 +76,65 @@ describe("detectPressure", () => {
 });
 
 describe("detectNewPools", () => {
-  const fresh = { createdAt: ago(14 * MIN), liquidityUsd: 310_000, txns1h: { buys: 40, sells: 20, buyers: 30, sellers: 10 } };
+  // A real launch: busy two-way trading from the first hour.
+  const fresh = {
+    createdAt: ago(14 * MIN),
+    liquidityUsd: 310_000,
+    fdvUsd: 500_000,
+    volume1hUsd: 400_000,
+    txns1h: { buys: 4000, sells: 1500, buyers: 2600, sellers: 28 },
+  };
+  const named = (symbol: string, address: string, over: Partial<PoolRow> = {}) =>
+    pool({ ...fresh, address, baseToken: { ...pool().baseToken!, symbol, address: `T-${address}` }, ...over });
 
-  it("reports a fresh pool with real liquidity", () => {
+  it("reports a fresh pool with real liquidity and trading", () => {
     const [s] = detectNewPools([pool(fresh)], NOW);
     expect(s.type).toBe("new_pool");
     expect(s.severity).toBe("medium");
     expect(s.text).toBe("launched with $310K liquidity");
-    expect(s.detail).toBe("Raydium · 14 min ago · 60 trades so far · paired with SOL");
+    expect(s.detail).toBe("Raydium · 14 min ago · 5,500 trades, $400K volume so far");
+    expect(s.subject.id).toBe("symbol:FIONA");
   });
 
-  it("leaves out a missing quote symbol", () => {
-    const [s] = detectNewPools([pool({ ...fresh, quoteToken: { ...pool().quoteToken!, symbol: "" } })], NOW);
-    expect(s.detail).toBe("Raydium · 14 min ago · 60 trades so far");
-  });
-
-  it("drops old, small, untraded and implausible pools", () => {
+  it("drops old and small pools", () => {
     expect(detectNewPools([pool({ ...fresh, createdAt: ago(2 * HOUR) })], NOW)).toEqual([]);
     expect(detectNewPools([pool({ ...fresh, liquidityUsd: 20_000 })], NOW)).toEqual([]);
-    expect(detectNewPools([pool({ ...fresh, txns1h: { buys: 1, sells: 0, buyers: 1, sellers: 0 } })], NOW)).toEqual([]);
-    // $1.96B "liquidity" on a token worth $3M.
-    expect(detectNewPools([pool({ ...fresh, liquidityUsd: 1.96e9, fdvUsd: 3e6 })], NOW)).toEqual([]);
-    // A new "BTC" is an impersonation, not news.
-    const fake = pool({ ...fresh, baseToken: { ...pool().baseToken!, symbol: "BTC" } });
-    expect(detectNewPools([fake], NOW)).toEqual([]);
-    // No FDV: absurd sums are still dropped.
-    expect(detectNewPools([pool({ ...fresh, liquidityUsd: 1.96e9, fdvUsd: null })], NOW)).toEqual([]);
+  });
+
+  // Patterns seen on Solana's first live run.
+  it.each([
+    ["whole supply parked, buys only (FluxBeam)", { liquidityUsd: 596_000, fdvUsd: 602_000, volume1hUsd: 4_120, txns1h: { buys: 206, sells: 0, buyers: 20, sellers: 0 } }, "no one has sold"],
+    ["CLMM position nobody trades", { liquidityUsd: 32_300_000, fdvUsd: 32_200_000, volume1hUsd: 11_000, txns1h: { buys: 30, sells: 5, buyers: 3, sellers: 3 } }, "volume tiny next to stated liquidity"],
+    ["$1.96B on a $3M token", { liquidityUsd: 1.96e9, fdvUsd: 3e6 }, "liquidity exceeds what the token is worth"],
+    ["absurd sum, no FDV", { liquidityUsd: 1.96e9, fdvUsd: null }, "liquidity exceeds what the token is worth"],
+    ["untraded", { txns1h: { buys: 1, sells: 0, buyers: 1, sellers: 0 } }, "barely traded"],
+  ])("drops fake launches: %s", (_, over, reason) => {
+    const p = pool({ ...fresh, ...(over as Partial<PoolRow>) });
+    expect(fakeLaunchReason(p)).toBe(reason);
+    expect(detectNewPools([p], NOW)).toEqual([]);
+  });
+
+  it("drops impersonations", () => {
+    expect(fakeLaunchReason(named("BTC", "P9"))).toBe("uses a major coin's symbol");
+    expect(fakeLaunchReason(named("XAUT\u3164", "P8"))).toBe("symbol hides invisible characters");
+    expect(fakeLaunchReason(named("黄仁勋", "P7"))).toBeNull();
+  });
+
+  it("folds copycat launches into one signal for the busiest pool", () => {
+    const out = detectNewPools(
+      [
+        named("Jesus", "A", { volume1hUsd: 2_000_000 }),
+        named("JESUS", "B", { volume1hUsd: 3_000_000, liquidityUsd: 128_000 }),
+        named("Jesus", "C"),
+        named("QRL", "D"),
+      ],
+      NOW,
+    );
+    expect(out).toHaveLength(2);
+    const jesus = out.find((s) => s.subject.id === "symbol:JESUS")!;
+    expect(jesus.link).toBe("/token/T-B");
+    expect(jesus.text).toBe("launched with $128K liquidity");
+    expect(jesus.detail).toMatch(/· 2 more new pools named JESUS$/);
   });
 });
 

@@ -31,6 +31,10 @@ export const SIGNALS_CONFIG = {
     maxAgeMinutes: 60,
     /** A real launch trades; a pool with liquidity and no trades is usually a placeholder. */
     minH1Trades: 5,
+    /** Real launches have sellers within the hour; fake-liquidity pools only show buys. */
+    minUniqueSellers: 3,
+    /** 1h volume must be at least this share of stated liquidity (fake pools trade ~0.5%). */
+    minVolumeToLiquidity: 0.1,
     /** Liquidity can't honestly exceed ~2x the token's FDV (one side is the token itself). */
     maxLiquidityToFdv: 2,
     /** Without an FDV to compare, liquidity above this in a pool under an hour old is treated as bogus. */

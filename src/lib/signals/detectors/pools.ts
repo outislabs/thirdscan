@@ -133,41 +133,79 @@ export function detectPressure(pools: PoolRow[], now: number, ctx: PoolContext =
   return out;
 }
 
+/** Invisible or filler characters used to dress a symbol up as another (e.g. "XAUT" + U+3164). */
+const INVISIBLE = /[\u115F\u1160\u200B-\u200F\u2060-\u2064\u3164\uFE0F\uFEFF\uFFA0]/;
+
+/** Why a fresh pool isn't a real launch, or null when it passes. */
+export function fakeLaunchReason(p: PoolRow): string | null {
+  const c = SIGNALS_CONFIG.newPool;
+  const liq = p.liquidityUsd ?? 0;
+  const fdv = p.fdvUsd ?? p.marketCapUsd;
+  if (fdv !== null && fdv > 0 ? liq > fdv * c.maxLiquidityToFdv : liq > c.maxLiquidityUsd) return "liquidity exceeds what the token is worth";
+  const tx = p.txns1h;
+  if ((tx?.buys ?? 0) + (tx?.sells ?? 0) < c.minH1Trades) return "barely traded";
+  if ((tx?.sellers ?? 0) < c.minUniqueSellers) return "no one has sold";
+  if ((p.volume1hUsd ?? 0) < liq * c.minVolumeToLiquidity) return "volume tiny next to stated liquidity";
+  const symbol = p.baseToken?.symbol ?? "";
+  if (INVISIBLE.test(symbol)) return "symbol hides invisible characters";
+  if ((c.impersonatedSymbols as readonly string[]).includes(symbol.toUpperCase())) return "uses a major coin's symbol";
+  return null;
+}
+
 /**
- * Pools created in the last hour with real liquidity. Drops pools that claim
- * more liquidity than the token could back (> 2x FDV, or absurd sums with no
- * FDV) or that haven't traded: placeholders and fake-liquidity pools.
+ * Pools created in the last hour with real liquidity and real two-way
+ * trading. Fake-liquidity pools are common on fresh Solana pairs: a whole
+ * supply parked in a pool at a made-up price, or a CLMM position nobody
+ * trades against. They show no sellers and almost no volume next to their
+ * stated liquidity, so those are dropped (see fakeLaunchReason).
+ *
+ * Copycat launches (several new pools with one symbol) become one signal,
+ * for the busiest pool, noting the others.
  */
 export function detectNewPools(pools: PoolRow[], now: number): Signal[] {
   const c = SIGNALS_CONFIG.newPool;
-  const out: Signal[] = [];
-  for (const p of pools) {
-    const liq = p.liquidityUsd;
+  const real = pools.filter((p) => {
     const created = p.createdAt ? Date.parse(p.createdAt) : NaN;
-    if (liq === null || !Number.isFinite(created) || liq < c.minLiquidityUsd) continue;
-    const ageMs = now - created;
-    if (ageMs < 0 || ageMs > c.maxAgeMinutes * 60_000) continue;
-    const fdv = p.fdvUsd ?? p.marketCapUsd;
-    if (fdv !== null && fdv > 0 ? liq > fdv * c.maxLiquidityToFdv : liq > c.maxLiquidityUsd) continue;
-    const trades = (p.txns1h?.buys ?? 0) + (p.txns1h?.sells ?? 0);
-    if (trades < c.minH1Trades) continue;
-    const symbol = p.baseToken?.symbol.toUpperCase() ?? "";
-    if ((c.impersonatedSymbols as readonly string[]).includes(symbol)) continue;
+    const age = now - created;
+    return (
+      p.liquidityUsd !== null &&
+      p.liquidityUsd >= c.minLiquidityUsd &&
+      Number.isFinite(created) &&
+      age >= 0 &&
+      age <= c.maxAgeMinutes * 60_000 &&
+      fakeLaunchReason(p) === null
+    );
+  });
+
+  const bySymbol = new Map<string, PoolRow[]>();
+  for (const p of real) {
+    const sym = (p.baseToken?.symbol || p.name).toUpperCase();
+    bySymbol.set(sym, [...(bySymbol.get(sym) ?? []), p]);
+  }
+
+  const out: Signal[] = [];
+  for (const [sym, group] of bySymbol) {
+    const p = [...group].sort((a, b) => (b.volume1hUsd ?? 0) - (a.volume1hUsd ?? 0))[0];
+    const liq = p.liquidityUsd!;
     const severity = severityFor(liq, c.severity);
     if (!severity) continue;
+    const ageMs = now - Date.parse(p.createdAt!);
+    const trades = (p.txns1h?.buys ?? 0) + (p.txns1h?.sells ?? 0);
+    const others = group.length - 1;
     out.push(
       makeSignal(
         {
           type: "new_pool",
           severity,
           direction: null,
-          subject: poolSubject(p),
+          // One launch story per symbol: copycats don't each get their own.
+          subject: { ...poolSubject(p), id: `symbol:${sym}` },
           text: `launched with ${usdShort(liq)} liquidity`,
           detail: [
             p.dex?.name,
             `${duration(ageMs)} ago`,
-            `${trades} trades so far`,
-            ...(p.quoteToken?.symbol ? [`paired with ${p.quoteToken.symbol}`] : []),
+            `${trades.toLocaleString("en-US")} trades, ${usdShort(p.volume1hUsd ?? 0)} volume so far`,
+            ...(others > 0 ? [`${others} more new ${others === 1 ? "pool" : "pools"} named ${p.baseToken?.symbol || sym}`] : []),
           ]
             .filter(Boolean)
             .join(" · "),
