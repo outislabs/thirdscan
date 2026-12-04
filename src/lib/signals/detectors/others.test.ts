@@ -7,7 +7,7 @@ import { HOUR, MIN, NOW, pool, trade } from "../test-fixtures";
 import { detectHolderSurges, type HolderReading } from "./holders";
 import { detectRisks, shortReason } from "./risk";
 import { detectSectorShifts } from "./sectors";
-import { detectOffHoursMoves } from "./stocks";
+import { detectOffHoursMoves, digestDigits } from "./stocks";
 import { detectWhaleTrades } from "./trades";
 
 const token = { address: "TOKEN1", symbol: "BONK", name: "Bonk", imageUrl: null };
@@ -160,6 +160,14 @@ describe("detectOffHoursMoves", () => {
     const [d] = detectOffHoursMoves([row({ premiumPct: 4.1 })], closed, NOW);
     expect(`${d.subject.label} ${d.text}`).toBe("1 stock token is 3–5% away from Thursday's close");
     expect(d.detail).toBe("Biggest: NVDAx +4.1% · 1 up");
+  });
+
+  it("shows two decimals when one would round the biggest move onto the 5% edge", () => {
+    const [d] = detectOffHoursMoves([row({ symbol: "AMDx", premiumPct: -4.96 })], closed, NOW);
+    expect(d.detail).toBe("Biggest: AMDx −4.96% · 1 down");
+    expect(d.metric.display).toBe("−4.96%");
+    expect(detectOffHoursMoves([row({ premiumPct: 4.94 })], closed, NOW)[0].metric.display).toBe("+4.9%");
+    expect(digestDigits(4.999, 5)).toBe(3);
   });
 
   it("ignores open markets, small moves, check-ratio rows and missing quotes", () => {

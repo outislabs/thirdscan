@@ -17,6 +17,16 @@ function hashOf(parts: string[]): string {
   return h.toString(16).padStart(8, "0");
 }
 
+/**
+ * Digits for a digest move: one, unless rounding would push it onto the
+ * range edge (−4.96% shows as −4.96%, not −5.0% inside a "3–5%" digest).
+ */
+export function digestDigits(movePct: number, maxPct: number): number {
+  const abs = Math.abs(movePct);
+  for (const digits of [1, 2, 3]) if (Number(abs.toFixed(digits)) < maxPct) return digits;
+  return 3;
+}
+
 type Moving = RadarRow & { premiumPct: number; stockPriceUsd: number };
 
 /**
@@ -77,6 +87,7 @@ export function detectOffHoursMoves(rows: RadarRow[], market: MarketStatus, now:
     .sort((a, b) => Math.abs(b.premiumPct) - Math.abs(a.premiumPct));
   if (digest.length > 0) {
     const top = digest[0];
+    const topMove = pctSigned(top.premiumPct, digestDigits(top.premiumPct, c.individualMinPct));
     const down = digest.filter((r) => r.premiumPct < 0).length;
     const up = digest.length - down;
     const members = digest.map((r) => r.address).sort();
@@ -95,13 +106,13 @@ export function detectOffHoursMoves(rows: RadarRow[], market: MarketStatus, now:
           },
           text: `${digest.length === 1 ? "is" : "are"} ${c.digestMinPct}–${c.individualMinPct}% away from ${closeDay}'s close`,
           detail: [
-            `Biggest: ${top.symbol} ${pctSigned(top.premiumPct)}`,
+            `Biggest: ${top.symbol} ${topMove}`,
             [down && `${down} down`, up && `${up} up`].filter(Boolean).join(", "),
           ].join(" · "),
           metric: {
             label: "biggest",
             value: top.premiumPct,
-            display: pctSigned(top.premiumPct),
+            display: topMove,
             tone: top.premiumPct < 0 ? "down" : "up",
           },
           link: "/stocks",
