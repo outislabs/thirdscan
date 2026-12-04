@@ -6,11 +6,11 @@ Built with Next.js (App Router), TypeScript and Tailwind CSS. Deployed on Vercel
 
 ## Getting started
 
-Requires Node.js 20.9+ and a CoinGecko **Pro** API key (Analyst plan). An Anthropic API key is optional; it powers the AI summary on token pages. A free Finnhub API key provides real stock prices for the Tokenized Stocks Radar.
+Requires Node.js 20.9+ and a CoinGecko **Pro** API key (Analyst plan). An Anthropic API key is optional; it powers the AI summary on token pages. A free Finnhub API key provides real stock prices for the Tokenized Stocks Radar. A free Supabase project stores the daily sector snapshots behind the Sector Rotation history.
 
 ```bash
 npm install
-cp .env.example .env.local   # then set COINGECKO_API_KEY (+ ANTHROPIC_API_KEY, FINNHUB_API_KEY)
+cp .env.example .env.local   # then set COINGECKO_API_KEY (+ the optional keys)
 npm run dev                  # http://localhost:3000
 ```
 
@@ -24,7 +24,7 @@ npm run dev                  # http://localhost:3000
 
 ### Deploying to Vercel
 
-Import the repo in Vercel and add `COINGECKO_API_KEY`, `ANTHROPIC_API_KEY` and `FINNHUB_API_KEY` under **Settings → Environment Variables** (Production and Preview). No other config is needed.
+Import the repo in Vercel and add `COINGECKO_API_KEY`, `ANTHROPIC_API_KEY`, `FINNHUB_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` under **Settings → Environment Variables** (Production and Preview). `vercel.json` registers the daily sector snapshot cron. For the snapshot table, see [Sector Rotation](#sector-rotation).
 
 ## How it's organised
 
@@ -34,7 +34,7 @@ src/
     page.tsx                  Tokens: live "Trending on Solana" table
     token/[address]/          Token intelligence page (+ not-found, error)
     stocks/                   Tokenized Stocks Radar
-    sectors/                  Placeholder page
+    sectors/                  Sector Rotation
     api/                      Route handlers (JSON, server-side only)
       networks/[network]/pools/trending
       networks/[network]/pools/new
@@ -42,6 +42,9 @@ src/
       networks/[network]/tokens/[address]
       search
       stocks
+      sectors
+      cron/sector-snapshot      Daily Vercel Cron (CRON_SECRET)
+      cron/sector-backfill      One-off estimated 30-day history (CRON_SECRET)
       categories
   components/                 UI (nav, search, tables, token page cards)
   lib/
@@ -53,6 +56,10 @@ src/
     stocks/                   Stock token list, radar rows, loaders
     stock-quotes/             Server-only Finnhub quote client
     market-hours.ts           US market calendar (holidays, early closes)
+    sectors/                  Sector membership, overview, snapshots, history
+    supabase/                 Server-only Supabase REST client
+    token-markets.ts          Solana DEX price/volume/liquidity for many tokens
+    cron-auth.ts              CRON_SECRET check for cron routes
     coingecko/                Server-only CoinGecko Pro client
       client.ts               cgFetch: auth, caching, retries
       onchain.ts              Pools, token data/info, holders, OHLCV, search
@@ -81,6 +88,7 @@ src/
 | `GET /api/networks/solana/pools/{pool}/ohlcv?range=1d&token={address}` | Chart candles; `range`: `1h`, `4h`, `1d`, `1w` |
 | `GET /api/search?q=bonk` | Up to 8 tokens by name, symbol or address (2-64 chars) |
 | `GET /api/stocks` | Tokenized Stocks Radar rows, market status and quote notices |
+| `GET /api/sectors` | Sector volumes, shares, market-cap-weighted changes and top 5 tokens |
 | `GET /api/categories?order=market_cap_desc` | Categories with market data (`?list=1` for IDs only) |
 
 Unknown or disabled networks return `404`, invalid params return `400`, and upstream rate limits return `429`.
@@ -134,6 +142,28 @@ The summary card uses **Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anth
   - Nothing is fetched unless someone opens the page.
 - **Failures.** If Finnhub is down, rate-limited or not configured, the radar still lists the tokens with a notice, and the gap columns stay empty.
 
+## Sector Rotation
+
+`/sectors` shows where trading volume is moving on Solana across six sectors: tokenized stocks, RWA, DePIN, AI, memes and DeFi.
+
+- **Which tokens.** Members come from CoinGecko categories (`/coins/markets?category=…`), kept when the coin has a Solana contract (from `/coins/list?include_platform=true`, cached for a day). Tokenized stocks reuse the radar's token list. Memes also include the base tokens of the top pump.fun pools (`/onchain/categories/pump-fun/pools`), since most new memes aren't on CoinGecko yet. A token in several sectors counts once, in the first of: stocks, RWA, DePIN, AI, memes, DeFi. That keeps volumes from being double counted. For example, mSOL is in DeFi and an AI meme coin is in AI.
+- **Volume and share.** 24h volume is Solana DEX volume per token (`/onchain/networks/solana/tokens/multi`), summed per sector. A sector's share is its share of the volume across all six sectors. It is not a share of all Solana volume, which no endpoint provides.
+- **24h / 7d change** is the market-cap-weighted price change of a sector's members that CoinGecko lists with a market cap.
+- **Top 5 tokens** per sector by 24h volume, each linking to its token page.
+- **Rotation history.** CoinGecko has no sector volume history, so we save our own daily snapshot of each sector's volume and share:
+  - A Vercel Cron (`vercel.json`, 00:05 UTC daily) calls `/api/cron/sector-snapshot`, which saves today's snapshot and replaces any earlier row for the day. Vercel sends `Authorization: Bearer $CRON_SECRET`; other callers get `401`.
+  - Write-on-first-view: if no snapshot exists for today when someone opens `/sectors`, the page saves one after responding (`after()`). It never overwrites, so the cron's capture wins.
+  - On the chart, today is always the live overview.
+- **Estimated backfill.** `/api/cron/sector-backfill` rebuilds the previous 30 days from daily candles (`/onchain/networks/solana/tokens/{address}/ohlcv/day`) of each sector's top 30 tokens by today's volume. That is 180 calls, about 20 seconds. These days are saved with `estimated = true`, hatched and labelled **Estimated** on the chart, and never overwrite stored days. They use today's members and only each token's main pool, so they understate sectors with many small tokens (memes especially). The 7-day share change is therefore only shown when both days were measured the same way. Run it once after setting up the table (add `?dry=1` to preview without saving):
+
+  ```bash
+  curl -H "Authorization: Bearer $CRON_SECRET" https://<your-app>/api/cron/sector-backfill
+  ```
+- **Storage: Supabase (Postgres).** Snapshots live in the `sector_snapshots` table, one row per UTC day. Create it by running [`supabase/migrations/20261204000000_sector_snapshots.sql`](supabase/migrations/20261204000000_sector_snapshots.sql) in the Supabase SQL editor (or `supabase db push` with the CLI linked to the project). Row level security is on with no policies, and `anon`/`authenticated` have no grants, so the table is only reachable with the service role key. The app talks to Supabase's REST API from the server only (`lib/supabase/server.ts` imports `server-only`). `SUPABASE_SERVICE_ROLE_KEY` must never be given a `NEXT_PUBLIC_` prefix. Reads are cached for 5 minutes and refreshed when the cron writes. If Supabase isn't configured or the table is missing, the page still works and shows only today, with a notice.
+- **Caching and limits.**
+  - Membership is cached for 15 minutes to a day (about 30 CoinGecko calls when cold).
+  - Volumes are cached for 30 minutes (about 110 calls); stock tokens reuse the radar's cached screen.
+  - The page refreshes every 5 minutes while open.
 
 ---
 
