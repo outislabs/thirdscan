@@ -84,7 +84,7 @@ export function TokenHeader({ network, token }: { network: NetworkId; token: Tok
             </h2>
             <div className="mt-1.5 flex items-center gap-2 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden className="size-1.5 rounded-full bg-up" />
+                <span aria-hidden className="size-1.5 rounded-full bg-accent" />
                 {net.label}
               </span>
               <span className="text-subtle">·</span>

@@ -186,8 +186,19 @@ function Chart({ points, sectors }: { points: RotationPoint[]; sectors: ChartSec
                   strokeOpacity="0.6"
                 />
               )}
-              <text x={M.left} y={M.top - 8} className="fill-muted text-[11px]">
-                ← Estimated
+              {/* Bracket spanning the estimated days, with end ticks. */}
+              {(() => {
+                const end = Math.min(x(lastEstimated) + step / 2, M.left + innerW);
+                return (
+                  <g stroke="var(--color-muted)" strokeOpacity="0.55" strokeWidth="1">
+                    <line x1={M.left} x2={end} y1={M.top - 4} y2={M.top - 4} />
+                    <line x1={M.left} x2={M.left} y1={M.top - 8} y2={M.top - 1} />
+                    <line x1={end} x2={end} y1={M.top - 8} y2={M.top - 1} />
+                  </g>
+                );
+              })()}
+              <text x={M.left + 5} y={M.top - 9} className="fill-muted text-[11px]">
+                Estimated
               </text>
               {lastEstimated < n - 1 && (
                 <text x={M.left + innerW} y={M.top - 8} textAnchor="end" className="fill-muted text-[11px]">

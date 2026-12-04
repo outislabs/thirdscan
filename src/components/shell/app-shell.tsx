@@ -49,9 +49,9 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             type="button"
             aria-label="Close menu"
             onClick={() => setDrawer(false)}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="fade-in absolute inset-0 bg-black/60 backdrop-blur-sm"
           />
-          <div className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] border-r border-border bg-sidebar shadow-2xl shadow-black/60">
+          <div className="drawer-in absolute inset-y-0 left-0 w-[280px] max-w-[85vw] border-r border-border bg-sidebar shadow-2xl shadow-black/60">
             <button
               type="button"
               aria-label="Close menu"
@@ -97,11 +97,9 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
               >
                 <SearchIcon />
               </button>
+              {/* Names the network the data covers; not a connection status, so no live/green signal. */}
               <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm">
-                <span aria-hidden className="relative flex size-2">
-                  <span className="absolute inset-0 animate-ping rounded-full bg-up/60 motion-reduce:hidden" />
-                  <span className="relative size-2 rounded-full bg-up" />
-                </span>
+                <span aria-hidden className="size-2 rounded-full bg-accent shadow-[0_0_0_3px_#8fa2ff26]" />
                 Solana
               </span>
             </div>

@@ -30,7 +30,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <LogoMark />
         <span className="text-[19px] font-semibold tracking-tight">Thirdscan</span>
       </Link>
-      <div className="mx-2 mt-6 border-t border-border" />
+      <div aria-hidden className="tick-rule mx-2 mt-6" />
 
       <nav aria-label="Main" className="mt-5 flex-1 space-y-6">
         {SECTIONS.map((section) => (
