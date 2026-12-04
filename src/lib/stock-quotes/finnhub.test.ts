@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  CALLS_PER_MINUTE,
   createRateLimiter,
+  fetchQuote as fetchQuoteWith,
   StockQuoteRateLimitError,
   toStockQuote,
 } from "./finnhub";
@@ -50,8 +52,11 @@ describe("createRateLimiter", () => {
 
 describe("fetchQuote", () => {
   const fetchMock = vi.fn();
+  // A fresh limiter per test, so one test's 429 cool-down can't leak into the next.
+  let limiter: ReturnType<typeof createRateLimiter>;
+  const fetchQuote = (ticker: string) => fetchQuoteWith(ticker, { limiter });
   beforeEach(() => {
-    vi.resetModules();
+    limiter = createRateLimiter(CALLS_PER_MINUTE, 60_000);
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
     vi.stubEnv("FINNHUB_API_KEY", "test-key");
@@ -63,7 +68,6 @@ describe("fetchQuote", () => {
 
   it("sends the key as a header, not in the URL", async () => {
     fetchMock.mockResolvedValue(Response.json(quote));
-    const { fetchQuote } = await import("./finnhub");
     const q = await fetchQuote("BRK.B");
     expect(q?.price).toBe(351.2);
     const [url, init] = fetchMock.mock.calls[0];
@@ -75,14 +79,12 @@ describe("fetchQuote", () => {
 
   it("throws a not-configured error without a key, before any request", async () => {
     vi.stubEnv("FINNHUB_API_KEY", "");
-    const { fetchQuote } = await import("./finnhub");
     await expect(fetchQuote("AAPL")).rejects.toMatchObject({ name: "StockQuotesNotConfiguredError" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("on 429 throws and pauses further calls", async () => {
     fetchMock.mockResolvedValue(new Response("limit", { status: 429, headers: { "retry-after": "20" } }));
-    const { fetchQuote } = await import("./finnhub");
     await expect(fetchQuote("AAPL")).rejects.toMatchObject({ name: "StockQuoteRateLimitError", retryAfter: 20 });
     // The next call is refused by the cool-down without touching the network.
     await expect(fetchQuote("MSFT")).rejects.toMatchObject({ name: "StockQuoteRateLimitError" });
@@ -91,14 +93,12 @@ describe("fetchQuote", () => {
 
   it("treats 403 (symbol not covered) as no quote rather than an error", async () => {
     fetchMock.mockResolvedValue(Response.json({ error: "You don't have access to this resource." }, { status: 403 }));
-    const { fetchQuote } = await import("./finnhub");
     await expect(fetchQuote("0700.HK")).resolves.toBeNull();
   });
 
   it("maps other errors to StockQuoteError", async () => {
     fetchMock.mockResolvedValueOnce(new Response("bad", { status: 401 }));
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
-    const { fetchQuote } = await import("./finnhub");
     await expect(fetchQuote("AAPL")).rejects.toMatchObject({ name: "StockQuoteError", status: 401 });
     await expect(fetchQuote("AAPL")).rejects.toMatchObject({ name: "StockQuoteError", status: 503 });
   });

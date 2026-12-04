@@ -28,21 +28,21 @@ vi.mock("./market-brief", () => ({ generateMarketBrief: (...a: unknown[]) => gen
 
 const OUT = { lead: "Lead.", stats: STATS.map((s) => ({ id: s.id, note: "n" })) };
 
+// Imported once at the top (no per-test module reloads, which made these
+// tests time out on a busy machine); each test gets a fresh getter instead.
+const { BRIEF_TTL_SECONDS, createBriefGetter, loadCachedBrief } = await import("./cached-brief");
+let getMarketBrief: ReturnType<typeof createBriefGetter>;
+
 beforeEach(() => {
-  vi.resetModules();
   vi.useRealTimers();
   generate.mockReset();
   buildInput.mockClear();
+  getMarketBrief = createBriefGetter(loadCachedBrief);
 });
-
-async function fresh() {
-  return import("./cached-brief");
-}
 
 describe("getMarketBrief", () => {
   it("caches for 30 minutes and joins stat values from the data", async () => {
     generate.mockResolvedValue(OUT);
-    const { getMarketBrief, BRIEF_TTL_SECONDS } = await fresh();
     const { value, staleSince } = await getMarketBrief();
     expect(BRIEF_TTL_SECONDS).toBe(1800);
     expect(cacheCalls.at(-1)).toMatchObject({ keyParts: ["market-brief-v3"], options: { revalidate: 1800 } });
@@ -54,7 +54,6 @@ describe("getMarketBrief", () => {
   it("shares one generation between simultaneous requests", async () => {
     let resolve!: (v: typeof OUT) => void;
     generate.mockReturnValue(new Promise((r) => (resolve = r)));
-    const { getMarketBrief } = await fresh();
     const a = getMarketBrief();
     const b = getMarketBrief();
     resolve(OUT);
@@ -66,7 +65,6 @@ describe("getMarketBrief", () => {
   it("serves the last good brief after a failure, then pauses calls for 2 minutes", async () => {
     vi.useFakeTimers({ now: Date.parse("2026-12-04T15:00:00Z") });
     generate.mockResolvedValueOnce(OUT).mockRejectedValueOnce(new Error("529")).mockResolvedValue({ ...OUT, lead: "New." });
-    const { getMarketBrief } = await fresh();
     await getMarketBrief();
 
     const failed = await getMarketBrief();
@@ -82,13 +80,11 @@ describe("getMarketBrief", () => {
 
   it("throws when there's no brief to fall back on", async () => {
     generate.mockRejectedValue(new Error("429"));
-    const { getMarketBrief } = await fresh();
     await expect(getMarketBrief()).rejects.toThrow("429");
   });
 
   it("doesn't call Claude with fewer than three stats", async () => {
     buildInput.mockReturnValueOnce({ stats: STATS.slice(0, 2), recentSignals: [], stockMarket: "closed" });
-    const { getMarketBrief } = await fresh();
     await expect(getMarketBrief()).rejects.toThrow("Not enough market data");
     expect(generate).not.toHaveBeenCalled();
   });

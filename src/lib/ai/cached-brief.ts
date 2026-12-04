@@ -24,7 +24,7 @@ export interface MarketBrief {
  * Cached across requests (and instances, via the Next data cache). The input
  * is read inside so the cache key stays constant. A throw is never cached.
  */
-const cachedBrief = unstable_cache(
+export const loadCachedBrief = unstable_cache(
   async (): Promise<MarketBrief> => {
     const now = Date.now();
     const timeoutMs = READ_TIMEOUT_MS;
@@ -47,10 +47,6 @@ const cachedBrief = unstable_cache(
   { revalidate: BRIEF_TTL_SECONDS, tags: ["market-brief"] },
 );
 
-const lastGood = lastGoodCache<MarketBrief>(1);
-let inflight: Promise<{ value: MarketBrief; staleSince: number | null }> | null = null;
-let pausedUntil = 0;
-
 export class BriefPausedError extends Error {
   constructor() {
     super("Market brief paused after a recent failure");
@@ -59,20 +55,32 @@ export class BriefPausedError extends Error {
 }
 
 /**
+ * A brief getter with its own fallback, in-flight and pause state. The app
+ * uses one per server instance (`getMarketBrief`); tests make a fresh one.
+ */
+export function createBriefGetter(load: () => Promise<MarketBrief>) {
+  const lastGood = lastGoodCache<MarketBrief>(1);
+  let inflight: Promise<{ value: MarketBrief; staleSince: number | null }> | null = null;
+  let pausedUntil = 0;
+
+  return function get(): Promise<{ value: MarketBrief; staleSince: number | null }> {
+    inflight ??= lastGood("brief", async () => {
+      if (Date.now() < pausedUntil) throw new BriefPausedError();
+      try {
+        return await load();
+      } catch (err) {
+        pausedUntil = Date.now() + FAILURE_PAUSE_MS;
+        throw err;
+      }
+    }).finally(() => {
+      inflight = null;
+    });
+    return inflight;
+  };
+}
+
+/**
  * The current brief. If generation fails, the last good brief from this
  * instance is returned (with `staleSince`); with none, it throws.
  */
-export function getMarketBrief(): Promise<{ value: MarketBrief; staleSince: number | null }> {
-  inflight ??= lastGood("brief", async () => {
-    if (Date.now() < pausedUntil) throw new BriefPausedError();
-    try {
-      return await cachedBrief();
-    } catch (err) {
-      pausedUntil = Date.now() + FAILURE_PAUSE_MS;
-      throw err;
-    }
-  }).finally(() => {
-    inflight = null;
-  });
-  return inflight;
-}
+export const getMarketBrief = createBriefGetter(loadCachedBrief);

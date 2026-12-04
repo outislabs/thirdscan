@@ -113,7 +113,7 @@ export function createRateLimiter(
   };
 }
 
-const limiter = createRateLimiter(CALLS_PER_MINUTE, 60_000);
+const sharedLimiter = createRateLimiter(CALLS_PER_MINUTE, 60_000);
 
 function getApiKey(): string {
   const key = process.env.FINNHUB_API_KEY;
@@ -125,9 +125,13 @@ function getApiKey(): string {
  * Fetch one quote, uncached (callers cache). On 429 the whole client backs
  * off for Retry-After (default 30s) and the call throws; a 5xx or network
  * error throws StockQuoteError. Never retries on its own, so a burst can't
- * dig deeper into the limit.
+ * dig deeper into the limit. `limiter` defaults to the one shared by the
+ * whole server; tests pass their own.
  */
-export async function fetchQuote(ticker: string): Promise<StockQuote | null> {
+export async function fetchQuote(
+  ticker: string,
+  { limiter = sharedLimiter }: { limiter?: ReturnType<typeof createRateLimiter> } = {},
+): Promise<StockQuote | null> {
   const token = getApiKey();
   await limiter.acquire();
   const url = `${FINNHUB_BASE_URL}/quote?symbol=${encodeURIComponent(ticker)}`;
