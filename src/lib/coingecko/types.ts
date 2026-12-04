@@ -280,3 +280,25 @@ export interface RwaIssuer {
   tokens: RwaToken[];
   updated_at: string | null;
 }
+
+// ---------- Coins with market data (`/coins/markets`) ----------
+
+export interface CoinMarketRow {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string | null;
+  current_price: number | null;
+  market_cap: number | null;
+  total_volume: number | null;
+  price_change_percentage_24h_in_currency?: number | null;
+  price_change_percentage_7d_in_currency?: number | null;
+}
+
+/** `/coins/list?include_platform=true` item. */
+export interface CoinListItem {
+  id: string;
+  symbol: string;
+  name: string;
+  platforms?: Record<string, string | null>;
+}

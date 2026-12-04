@@ -15,3 +15,4 @@ export * from "./coins";
 export * from "./onchain";
 export * from "./categories";
 export * from "./rwas";
+export * from "./markets";
