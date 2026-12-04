@@ -165,6 +165,8 @@ export interface OhlcvOptions {
   limit: number;
   /** Which side of the pool to price: "base", "quote", or a token address. */
   token?: string;
+  /** Data cache seconds (default TTL.ohlcv). */
+  revalidate?: number;
 }
 
 /** Pool OHLCV candles in USD, newest first (`/pools/{pool}/ohlcv/{timeframe}`). */
@@ -179,7 +181,7 @@ export function getPoolOhlcv(network: NetworkId, pool: string, opts: OhlcvOption
         currency: "usd",
         token: opts.token,
       },
-      revalidate: TTL.ohlcv,
+      revalidate: opts.revalidate ?? TTL.ohlcv,
       tags: [`ohlcv:${network}:${pool}`],
     },
   );

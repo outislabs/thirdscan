@@ -1,11 +1,9 @@
 import Link from "next/link";
-import { formatAge, formatPercent, formatPrice, formatUsdCompact } from "@/lib/format";
+import { Skeleton } from "@/components/ui/card";
+import { Change } from "@/components/ui/change";
+import { StreamedSparkline } from "@/components/ui/sparkline";
 import type { PoolRow } from "@/lib/coingecko/normalize";
-
-function Change({ value }: { value: number | null }) {
-  const color = value === null || value === 0 ? "text-muted" : value > 0 ? "text-up" : "text-down";
-  return <span className={color}>{formatPercent(value)}</span>;
-}
+import { formatAge, formatPrice, formatUsdCompact } from "@/lib/format";
 
 function TokenCell({ pool }: { pool: PoolRow }) {
   const base = pool.baseToken;
@@ -17,9 +15,19 @@ function TokenCell({ pool }: { pool: PoolRow }) {
     <div className="flex min-w-0 items-center gap-3">
       {img ? (
         // eslint-disable-next-line @next/next/no-img-element -- arbitrary token image hosts
-        <img src={img} alt="" width={24} height={24} loading="lazy" className="size-6 shrink-0 rounded-full bg-surface-2" />
+        <img
+          src={img}
+          alt=""
+          width={36}
+          height={36}
+          loading="lazy"
+          className="size-8 shrink-0 rounded-full bg-surface-2 ring-1 ring-border sm:size-9"
+        />
       ) : (
-        <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 text-[10px] text-muted">
+        <span
+          aria-hidden
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-3 text-[11px] font-medium text-muted sm:size-9"
+        >
           {symbol.slice(0, 2)}
         </span>
       )}
@@ -33,7 +41,7 @@ function TokenCell({ pool }: { pool: PoolRow }) {
           ) : (
             symbol
           )}
-          {quote && <span className="hidden text-subtle sm:inline"> / {quote}</span>}
+          {quote && <span className="hidden text-xs font-normal text-subtle sm:inline"> / {quote}</span>}
         </div>
         {base?.name && <div className="truncate text-xs text-muted">{base.name}</div>}
       </div>
@@ -41,63 +49,112 @@ function TokenCell({ pool }: { pool: PoolRow }) {
   );
 }
 
-const th = "px-2 py-2.5 sm:px-3 font-medium whitespace-nowrap";
-const td = "px-2 py-3 sm:px-3 whitespace-nowrap tabular-nums";
+const th = "px-3 pb-3 pt-1 font-normal whitespace-nowrap first:pl-5 last:pr-5";
+const td = "px-3 py-3.5 whitespace-nowrap first:pl-5 last:pr-5";
 
-export function TrendingPoolsTable({ pools, now }: { pools: PoolRow[]; /** Epoch ms used for the Age column. */ now: number }) {
+export function TrendingPoolsTable({
+  pools,
+  now,
+  sparklines,
+}: {
+  pools: PoolRow[];
+  /** Epoch ms used for the Age column. */
+  now: number;
+  /** 24h hourly closes by pool id; streams in after the table. */
+  sparklines: Promise<Record<string, number[]>>;
+}) {
   if (pools.length === 0) {
-    return <p className="rounded-lg border border-border bg-surface p-6 text-sm text-muted">No trending pools right now.</p>;
+    return (
+      <div className="card px-6 py-14 text-center text-sm text-muted" role="status">
+        No trending pools right now. This list refreshes automatically.
+      </div>
+    );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="w-full text-sm">
-        <thead className="border-b border-border text-left text-xs text-muted">
-          <tr>
-            <th className={`${th} w-10 text-right`}>#</th>
-            <th className={th}>Token</th>
-            <th className={`${th} hidden md:table-cell`}>DEX</th>
-            <th className={`${th} text-right`}>Price</th>
-            <th className={`${th} hidden text-right sm:table-cell`}>1h</th>
-            <th className={`${th} text-right`}>24h</th>
-            <th className={`${th} hidden text-right sm:table-cell`}>Volume 24h</th>
-            <th className={`${th} hidden text-right md:table-cell`}>Liquidity</th>
-            <th className={`${th} hidden text-right lg:table-cell`}>FDV</th>
-            <th className={`${th} hidden text-right lg:table-cell`}>Age</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {pools.map((p, i) => (
-            <tr key={p.id} className="relative transition-colors hover:bg-surface-2 has-[a:focus-visible]:bg-surface-2">
-              <td className={`${td} text-right text-subtle`}>{i + 1}</td>
-              <td className="max-w-36 px-2 py-3 sm:max-w-56 sm:px-3">
-                <TokenCell pool={p} />
-              </td>
-              <td className={`${td} hidden text-muted md:table-cell`}>{p.dex?.name ?? "—"}</td>
-              <td className={`${td} text-right font-mono`}>{formatPrice(p.priceUsd)}</td>
-              <td className={`${td} hidden text-right sm:table-cell`}><Change value={p.priceChange.h1} /></td>
-              <td className={`${td} text-right`}><Change value={p.priceChange.h24} /></td>
-              <td className={`${td} hidden text-right sm:table-cell`}>{formatUsdCompact(p.volume24hUsd)}</td>
-              <td className={`${td} hidden text-right md:table-cell`}>{formatUsdCompact(p.liquidityUsd)}</td>
-              <td className={`${td} hidden text-right lg:table-cell`}>{formatUsdCompact(p.fdvUsd)}</td>
-              <td className={`${td} hidden text-right text-muted lg:table-cell`}>{formatAge(p.createdAt, now)}</td>
+    <div className="card overflow-hidden pt-4">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-subtle">
+            <tr className="border-b border-border">
+              <th className={`${th} hidden w-10 text-right sm:table-cell`}>#</th>
+              <th className={`${th} pl-4 sm:pl-3`}>Token</th>
+              <th className={`${th} hidden xl:table-cell`}>DEX</th>
+              <th className={`${th} px-2 text-right sm:px-3`}>Price</th>
+              <th className={`${th} pr-4 text-center sm:pr-3`}>
+                <span className="sm:hidden">24h</span>
+                <span className="hidden sm:inline">Last 24h</span>
+              </th>
+              <th className={`${th} hidden text-right md:table-cell`}>1h</th>
+              <th className={`${th} hidden text-right sm:table-cell`}>24h</th>
+              <th className={`${th} hidden text-right md:table-cell`}>Volume 24h</th>
+              <th className={`${th} hidden text-right lg:table-cell`}>Liquidity</th>
+              <th className={`${th} hidden text-right xl:table-cell`}>FDV</th>
+              <th className={`${th} hidden text-right lg:table-cell`}>Age</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {pools.map((p, i) => (
+              <tr key={p.id} className="relative transition-colors hover:bg-white/[0.025] has-[a:focus-visible]:bg-white/[0.04]">
+                <td className={`${td} num hidden text-right text-xs text-subtle sm:table-cell`}>{i + 1}</td>
+                <td className="max-w-36 py-3.5 pr-2 pl-4 sm:max-w-60 sm:px-3">
+                  <TokenCell pool={p} />
+                </td>
+                <td className={`${td} hidden xl:table-cell`}>
+                  {p.dex?.name ? (
+                    <span className="rounded-lg border border-border bg-surface-2/60 px-2 py-1 text-xs text-muted">{p.dex.name}</span>
+                  ) : (
+                    <span className="text-subtle">—</span>
+                  )}
+                </td>
+                <td className="px-2 py-3.5 text-right whitespace-nowrap sm:px-3">
+                  <div className="num">{formatPrice(p.priceUsd)}</div>
+                  <Change value={p.priceChange.h24} className="text-xs sm:hidden" />
+                </td>
+                <td className="py-3.5 pr-4 pl-1 sm:px-3">
+                  <div className="flex justify-center sm:hidden">
+                    <StreamedSparkline data={sparklines} k={p.id} width={52} height={24} />
+                  </div>
+                  <div className="hidden justify-center sm:flex">
+                    <StreamedSparkline data={sparklines} k={p.id} width={96} height={30} />
+                  </div>
+                </td>
+                <td className={`${td} hidden text-right md:table-cell`}>
+                  <Change value={p.priceChange.h1} />
+                </td>
+                <td className={`${td} hidden text-right sm:table-cell`}>
+                  <Change value={p.priceChange.h24} />
+                </td>
+                <td className={`${td} num hidden text-right md:table-cell`}>{formatUsdCompact(p.volume24hUsd)}</td>
+                <td className={`${td} num hidden text-right lg:table-cell`}>{formatUsdCompact(p.liquidityUsd)}</td>
+                <td className={`${td} num hidden text-right text-muted xl:table-cell`}>{formatUsdCompact(p.fdvUsd)}</td>
+                <td className={`${td} num hidden text-right text-muted lg:table-cell`}>{formatAge(p.createdAt, now)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
 export function TrendingPoolsSkeleton({ rows = 10 }: { rows?: number }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface" aria-busy="true" aria-label="Loading trending pools">
-      <div className="h-10 border-b border-border" />
+    <div className="card overflow-hidden" aria-busy="true" aria-label="Loading trending pools">
+      <div className="flex h-11 items-center gap-6 border-b border-border px-5">
+        <Skeleton className="h-2.5 w-14" />
+        <Skeleton className="ml-auto h-2.5 w-24" />
+      </div>
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 border-b border-border px-3 py-3 last:border-0">
-          <div className="size-6 animate-pulse rounded-full bg-surface-2" />
-          <div className="h-3 w-32 animate-pulse rounded bg-surface-2" />
-          <div className="ml-auto h-3 w-48 animate-pulse rounded bg-surface-2" />
+        <div key={i} className="flex items-center gap-3 border-b border-border px-5 py-4 last:border-0">
+          <Skeleton className="size-9 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-2.5 w-28" />
+          </div>
+          <Skeleton className="ml-auto hidden h-6 w-24 sm:block" />
+          <Skeleton className="h-3 w-20 sm:ml-10" />
+          <Skeleton className="hidden h-3 w-40 md:block" />
         </div>
       ))}
     </div>

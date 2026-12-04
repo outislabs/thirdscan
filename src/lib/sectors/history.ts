@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getTokenOhlcv, isRateLimitError } from "@/lib/coingecko";
+import { mapLimit } from "@/lib/map-limit";
 import type { NetworkId } from "@/lib/networks";
 import { isMissingTable, SupabaseNotConfiguredError } from "@/lib/supabase/server";
 import { loadSectorData } from "./load-sectors";
@@ -29,24 +30,6 @@ const BACKFILL_CONCURRENCY = 8;
 const MAX_FAILED_SHARE = 0.1;
 
 export const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-
-/** Run `fn` over `items` with at most `limit` in flight. */
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
-  const results: PromiseSettledResult<R>[] = new Array(items.length);
-  let next = 0;
-  async function worker() {
-    while (next < items.length) {
-      const i = next++;
-      try {
-        results[i] = { status: "fulfilled", value: await fn(items[i]) };
-      } catch (reason) {
-        results[i] = { status: "rejected", reason };
-      }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
 
 export interface Calibration {
   /** The live day the estimates were scaled to match. */

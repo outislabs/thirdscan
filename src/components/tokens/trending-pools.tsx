@@ -2,6 +2,8 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { getTrendingPools, isRateLimitError, type PoolRow } from "@/lib/coingecko";
 import type { NetworkId } from "@/lib/networks";
+import { loadSparklines, SPARKLINE_TTL } from "@/lib/sparklines";
+import { StateCard } from "@/components/ui/card";
 import { TrendingPoolsTable } from "./trending-pools-table";
 
 async function load(network: NetworkId): Promise<{ pools: PoolRow[]; fetchedAt: number }> {
@@ -24,15 +26,21 @@ export async function TrendingPools({ network }: { network: NetworkId }) {
     const rateLimited = isRateLimitError(err);
     if (!rateLimited) console.error("[trending-pools]", err);
     return (
-      <div role="alert" className="rounded-lg border border-border bg-surface p-6 text-sm">
-        <p className="font-medium">{rateLimited ? "Rate limited by data provider" : "Couldn't load trending pools"}</p>
-        <p className="mt-1 text-muted">
-          {rateLimited
+      <StateCard
+        title={rateLimited ? "Rate limited by data provider" : "Couldn't load trending pools"}
+        message={
+          rateLimited
             ? `Too many requests to CoinGecko. Retrying automatically in ~${err.retryAfter}s.`
-            : "The data provider didn't respond. This page retries automatically."}
-        </p>
-      </div>
+            : "The data provider didn't respond. This page retries automatically."
+        }
+      />
     );
   }
-  return <TrendingPoolsTable pools={data.pools} now={data.fetchedAt} />;
+  // Not awaited: the table renders now and each sparkline streams in.
+  const sparklines = loadSparklines(
+    network,
+    data.pools.map((p) => ({ key: p.id, pool: p.address, token: p.baseToken?.address ?? "base" })),
+    SPARKLINE_TTL.trending,
+  );
+  return <TrendingPoolsTable pools={data.pools} now={data.fetchedAt} sparklines={sparklines} />;
 }
