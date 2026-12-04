@@ -6,9 +6,9 @@ import { TokenChart } from "@/components/token/token-chart";
 import { TokenHeader } from "@/components/token/token-header";
 import { TokenHolders } from "@/components/token/token-holders";
 import { TokenPools } from "@/components/token/token-pools";
-import { TokenSafety } from "@/components/token/token-safety";
-import { TokenStats } from "@/components/token/token-stats";
-import { CardSkeleton, Skeleton } from "@/components/ui/card";
+import { SafetySkeleton, TokenSafety } from "@/components/token/token-safety";
+import { StatsSkeleton, TokenStats } from "@/components/token/token-stats";
+import { CardSkeleton } from "@/components/ui/card";
 import { DEFAULT_NETWORK, isValidAddress } from "@/lib/networks";
 import { loadToken, requestNow } from "@/lib/token-data";
 
@@ -34,16 +34,6 @@ export async function generateMetadata({ params }: PageProps<"/token/[address]">
   }
 }
 
-function StatsSkeleton() {
-  return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-busy="true" aria-label="Loading market stats">
-      {Array.from({ length: 6 }, (_, i) => (
-        <Skeleton key={i} className="h-[74px] rounded-lg" />
-      ))}
-    </div>
-  );
-}
-
 export default async function TokenPage({ params }: PageProps<"/token/[address]">) {
   const { address } = await params;
   if (!isValidAddress(network, address)) notFound();
@@ -56,32 +46,45 @@ export default async function TokenPage({ params }: PageProps<"/token/[address]"
   const now = await requestNow();
 
   return (
-    <div className="space-y-6">
-      <TokenHeader network={network} token={token} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="min-w-0 space-y-4 lg:col-span-2">
-          <Suspense fallback={<StatsSkeleton />}>
-            <TokenStats network={network} token={token} now={now} />
-          </Suspense>
-          <Suspense fallback={<CardSkeleton title="Price" lines={8} />}>
+    // Mobile order: header, safety, AI, chart, pools, holders (columns become `contents`).
+    <div className="grid gap-5 lg:grid-cols-3">
+      <div className="contents lg:col-span-2 lg:block lg:min-w-0 lg:space-y-5">
+        <section className="card order-1 min-w-0 p-5 sm:p-6">
+          <TokenHeader network={network} token={token} />
+          <div className="mt-6 border-t border-border pt-6">
+            <Suspense fallback={<StatsSkeleton />}>
+              <TokenStats network={network} token={token} now={now} />
+            </Suspense>
+          </div>
+        </section>
+        <div className="order-4 min-w-0">
+          <Suspense fallback={<CardSkeleton title="Price chart" lines={8} />}>
             <TokenChart network={network} address={address} />
           </Suspense>
+        </div>
+        <div className="order-5 min-w-0">
           <Suspense fallback={<CardSkeleton title="Top pools" lines={6} />}>
             <TokenPools network={network} address={address} now={now} />
           </Suspense>
         </div>
-        <aside className="min-w-0 space-y-4">
+      </div>
+      <aside className="contents lg:block lg:min-w-0 lg:space-y-5">
+        <div className="order-2 min-w-0">
+          <Suspense fallback={<SafetySkeleton />}>
+            <TokenSafety network={network} address={address} now={now} />
+          </Suspense>
+        </div>
+        <div className="order-3 min-w-0">
           <Suspense fallback={<AiSummarySkeleton />}>
             <AiSummaryCard network={network} address={address} now={now} />
           </Suspense>
-          <Suspense fallback={<CardSkeleton title="Safety score" lines={7} />}>
-            <TokenSafety network={network} address={address} now={now} />
-          </Suspense>
+        </div>
+        <div className="order-6 min-w-0">
           <Suspense fallback={<CardSkeleton title="Holders" lines={8} />}>
             <TokenHolders network={network} address={address} />
           </Suspense>
-        </aside>
-      </div>
+        </div>
+      </aside>
     </div>
   );
 }

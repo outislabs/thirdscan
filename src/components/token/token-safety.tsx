@@ -1,76 +1,82 @@
 import { Card } from "@/components/ui/card";
 import type { NetworkId } from "@/lib/networks";
-import { computeSafety, type CheckStatus, type Rating } from "@/lib/safety";
+import { computeSafety, type CheckStatus } from "@/lib/safety";
 import { loadSafetyInput } from "@/lib/token-data";
+import { SafetyGauge } from "./safety-gauge";
 
-const RATING: Record<Rating, { label: string; className: string }> = {
-  lower: { label: "Lower risk", className: "text-up border-up/40" },
-  caution: { label: "Caution", className: "text-warn border-warn/40" },
-  high: { label: "High risk", className: "text-down border-down/40" },
-  unknown: { label: "Not enough data", className: "text-muted border-border" },
+const STATUS: Record<CheckStatus, { label: string; className: string; path: string }> = {
+  pass: { label: "Pass", className: "bg-up/12 text-up", path: "M6.5 12.5l3.5 3.5 7.5-8" },
+  warn: { label: "Warning", className: "bg-warn/12 text-warn", path: "M12 7v6M12 16.5v.5" },
+  fail: { label: "Fail", className: "bg-down/12 text-down", path: "M8 8l8 8M16 8l-8 8" },
+  unknown: { label: "Unknown", className: "bg-surface-3 text-muted", path: "M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.3M12 16.5v.5" },
 };
 
-const STATUS: Record<CheckStatus, { icon: string; label: string; className: string }> = {
-  pass: { icon: "✓", label: "Pass", className: "bg-up/15 text-up" },
-  warn: { icon: "!", label: "Warning", className: "bg-warn/15 text-warn" },
-  fail: { icon: "✕", label: "Fail", className: "bg-down/15 text-down" },
-  unknown: { icon: "?", label: "Unknown", className: "bg-surface-2 text-muted" },
-};
+function StatusIcon({ status }: { status: CheckStatus }) {
+  const s = STATUS[status];
+  return (
+    <span role="img" aria-label={s.label} className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${s.className}`}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={s.path} />
+      </svg>
+    </span>
+  );
+}
 
 export async function TokenSafety({ network, address, now }: { network: NetworkId; address: string; now: number }) {
   // loadSafetyInput tolerates failed sources; missing data becomes "unknown" checks.
   const result = computeSafety(await loadSafetyInput(network, address, now));
-  const rating = RATING[result.rating];
 
   return (
-    <Card title="Safety score">
-      <div className="flex items-center gap-4">
-        <div className="text-4xl font-semibold tabular-nums">
-          {result.score ?? "—"}
-          <span className="text-base font-normal text-subtle">/100</span>
-        </div>
-        <div className="space-y-1">
-          <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${rating.className}`}>
-            {rating.label}
-          </span>
-          <p className="text-xs text-muted">
-            Based on {result.checksUsed} of {result.checksTotal} checks
-          </p>
-        </div>
-      </div>
+    <Card title="Safety score" action={<span className="num text-xs text-subtle">{result.checksUsed}/{result.checksTotal} checks</span>}>
+      <SafetyGauge score={result.score} rating={result.rating} />
       {result.forcedByHoneypot && (
-        <p role="alert" className="mt-3 rounded-md bg-down/10 px-3 py-2 text-xs text-down">
+        <p role="alert" className="mt-3 rounded-xl border border-down/25 bg-down/10 px-3 py-2 text-xs text-down">
           Flagged as a honeypot, so the rating is High risk regardless of score.
         </p>
       )}
-      <ul className="mt-4 space-y-3">
-        {result.checks.map((c) => {
-          const s = STATUS[c.status];
-          return (
-            <li key={c.id} className="flex gap-3">
-              <span
-                aria-label={s.label}
-                className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${s.className}`}
-              >
-                {s.icon}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="font-medium">{c.label}</span>
-                  <span className="text-xs text-subtle tabular-nums">
-                    {c.weight > 0 ? (c.status === "unknown" ? "n/a" : `${c.points}/${c.weight}`) : "flag"}
-                  </span>
-                </div>
-                <p className="text-xs text-muted">{c.reason}</p>
+      <ul className="mt-5 divide-y divide-border border-t border-border">
+        {result.checks.map((c) => (
+          <li key={c.id} className="flex gap-3 py-3">
+            <StatusIcon status={c.status} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="font-medium">{c.label}</span>
+                <span className="num text-xs text-subtle">
+                  {c.weight > 0 ? (c.status === "unknown" ? "n/a" : `${c.points}/${c.weight}`) : "flag"}
+                </span>
               </div>
-            </li>
-          );
-        })}
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">{c.reason}</p>
+            </div>
+          </li>
+        ))}
       </ul>
-      <p className="mt-4 text-[11px] leading-relaxed text-subtle">
+      <p className="mt-2 text-[11px] leading-relaxed text-subtle">
         Rule-based checks on public data. Pass = full points, warning = half, fail = none; unknown checks are left
         out. Not financial advice.
       </p>
+    </Card>
+  );
+}
+
+export function SafetySkeleton() {
+  return (
+    <Card title="Safety score">
+      <div aria-busy="true" aria-label="Loading safety score">
+        <div className="mx-auto grid aspect-[260/200] w-full max-w-[300px] place-items-center">
+          <div className="skeleton size-40 rounded-full opacity-60" />
+        </div>
+        <div className="mt-5 space-y-4">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="flex gap-3">
+              <div className="skeleton size-6 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <div className="skeleton h-3 w-1/2" />
+                <div className="skeleton h-2.5 w-4/5" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </Card>
   );
 }

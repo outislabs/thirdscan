@@ -1,17 +1,17 @@
 import { unstable_rethrow } from "next/navigation";
 import { Change } from "@/components/ui/change";
-import { SectionError } from "@/components/ui/card";
+import { SectionError, Skeleton } from "@/components/ui/card";
 import { describeError } from "@/lib/describe-error";
-import { formatAge, formatPrice, formatUsdCompact } from "@/lib/format";
+import { formatAge, formatUsdCompact } from "@/lib/format";
 import type { NetworkId } from "@/lib/networks";
 import { loadTokenPools, oldestPoolCreatedAt, pickMainPool, type TokenCore } from "@/lib/token-data";
 
 function Stat({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
-    <div className="rounded-lg border border-border bg-surface px-4 py-3">
+    <div className="panel min-w-0 px-4 py-3.5">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 text-lg font-medium tabular-nums">{children}</dd>
-      {hint && <p className="mt-0.5 text-[11px] text-subtle">{hint}</p>}
+      <dd className="num mt-1.5 truncate text-xl font-light tracking-tight">{children}</dd>
+      {hint && <p className="mt-0.5 truncate text-[11px] text-subtle">{hint}</p>}
     </div>
   );
 }
@@ -29,31 +29,35 @@ export async function TokenStats({ network, token, now }: { network: NetworkId; 
   const oldest = pools ? oldestPoolCreatedAt(pools) : null;
 
   return (
-    <div className="space-y-2">
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Stat label="Price">
-          <span className="font-mono">{formatPrice(token.priceUsd)}</span>
-        </Stat>
-        <Stat label="Change 1h / 24h">
-          <span className="text-base">
-            <Change value={main?.priceChange.h1 ?? null} /> <span className="text-subtle">/</span>{" "}
-            <Change value={main?.priceChange.h24 ?? null} />
-          </span>
-        </Stat>
+    <div className="space-y-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Volume 24h">{formatUsdCompact(token.volume24hUsd)}</Stat>
         <Stat label="Liquidity" hint={main ? `Main pool · ${main.dex?.name ?? main.name}` : undefined}>
           {formatUsdCompact(main?.liquidityUsd ?? null)}
         </Stat>
-        <Stat label="FDV / Market cap">
-          <span className="text-base">
-            {formatUsdCompact(token.fdvUsd)} <span className="text-subtle">/</span> {formatUsdCompact(token.marketCapUsd)}
-          </span>
+        <Stat label="Change 1h">
+          <Change value={main?.priceChange.h1 ?? null} />
         </Stat>
+        <Stat label="Market cap">{formatUsdCompact(token.marketCapUsd)}</Stat>
+        <Stat label="FDV">{formatUsdCompact(token.fdvUsd)}</Stat>
         <Stat label="Pool age" hint="Oldest of the top pools">
           {formatAge(oldest, now)}
         </Stat>
       </dl>
       {poolsError && <SectionError {...poolsError} />}
+    </div>
+  );
+}
+
+export function StatsSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Loading market stats">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="panel space-y-2.5 px-4 py-4">
+          <Skeleton className="h-2.5 w-16" />
+          <Skeleton className="h-5 w-24" />
+        </div>
+      ))}
     </div>
   );
 }

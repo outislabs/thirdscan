@@ -10,7 +10,7 @@ const SEGMENTS = [
   { key: "top_10", label: "Top 10", className: "bg-accent" },
   { key: "11_20", label: "11–20", className: "bg-accent/60" },
   { key: "21_40", label: "21–40", className: "bg-accent/30" },
-  { key: "rest", label: "Rest", className: "bg-surface-2" },
+  { key: "rest", label: "Rest", className: "bg-surface-3" },
 ] as const;
 
 const LP = /\bLP\b/i;
@@ -42,23 +42,29 @@ export async function TokenHolders({ network, address }: { network: NetworkId; a
   return (
     <Card
       title="Holders"
-      action={count !== null && <span className="text-sm tabular-nums">{count.toLocaleString("en-US")}</span>}
+      action={
+        count !== null && (
+          <span className="text-xs text-muted">
+            <span className="num text-sm text-foreground">{count.toLocaleString("en-US")}</span> holders
+          </span>
+        )
+      }
     >
       {segments.length > 0 && (
         <div className="mb-4">
-          <div className="flex h-2 overflow-hidden rounded-full bg-surface-2" role="img" aria-label="Supply distribution">
+          <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="Supply distribution">
             {segments.map((s) => (
               <div key={s.key} className={s.className} style={{ width: `${s.pct}%` }} />
             ))}
           </div>
-          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted">
+          <ul className="mt-3 grid grid-cols-2 gap-x-5 gap-y-1.5 text-xs text-muted">
             {segments.map((s) => (
               <li key={s.key} className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
                   <span aria-hidden className={`size-2 rounded-full ${s.className}`} />
                   {s.label}
                 </span>
-                <span className="tabular-nums text-foreground">{s.pct!.toFixed(1)}%</span>
+                <span className="num text-foreground">{s.pct!.toFixed(1)}%</span>
               </li>
             ))}
           </ul>
@@ -67,27 +73,27 @@ export async function TokenHolders({ network, address }: { network: NetworkId; a
       )}
 
       {holders && holders.length > 0 ? (
-        <ol className="space-y-1.5 text-sm">
+        <ol className="divide-y divide-border border-t border-border text-sm">
           {holders.slice(0, 10).map((h) => (
-            <li key={h.address} className="flex items-center gap-2">
-              <span className="w-5 shrink-0 text-right text-xs text-subtle tabular-nums">{h.rank}</span>
+            <li key={h.address} className="flex items-center gap-2.5 py-2.5">
+              <span className="num w-5 shrink-0 text-right text-xs text-subtle">{h.rank}</span>
               <a
                 href={net.explorerAccountUrl(h.address)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-w-0 truncate font-mono text-xs text-muted hover:text-foreground"
+                className="num min-w-0 truncate text-xs text-muted hover:text-foreground"
                 title={h.address}
               >
                 {shortAddress(h.address, 4)}
               </a>
               {h.label && (
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] ${LP.test(h.label) ? "bg-accent/15 text-accent" : "bg-surface-2 text-muted"}`}
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] ${LP.test(h.label) ? "bg-accent/15 text-accent" : "bg-surface-3 text-muted"}`}
                 >
                   {h.label}
                 </span>
               )}
-              <span className="ml-auto tabular-nums">{num(h.percentage)?.toFixed(2) ?? "—"}%</span>
+              <span className="num ml-auto">{num(h.percentage)?.toFixed(2) ?? "—"}%</span>
             </li>
           ))}
         </ol>

@@ -6,8 +6,8 @@ import { formatAge, formatPrice, formatUsdCompact } from "@/lib/format";
 import { NETWORKS, type NetworkId } from "@/lib/networks";
 import { loadTokenPools } from "@/lib/token-data";
 
-const th = "px-2 py-2.5 font-medium whitespace-nowrap sm:px-3";
-const td = "px-2 py-2.5 whitespace-nowrap tabular-nums sm:px-3";
+const th = "px-2 pb-3 font-normal whitespace-nowrap sm:px-3 first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6";
+const td = "px-2 py-3.5 whitespace-nowrap sm:px-3 first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6";
 
 export async function TokenPools({ network, address, now }: { network: NetworkId; address: string; now: number }) {
   let pools;
@@ -23,14 +23,14 @@ export async function TokenPools({ network, address, now }: { network: NetworkId
   }
 
   return (
-    <section className="overflow-hidden rounded-lg border border-border bg-surface">
-      <h2 className="border-b border-border px-4 py-3 text-sm font-medium">Top pools</h2>
+    <section className="card overflow-hidden pt-5 sm:pt-6">
+      <h2 className="mb-3 px-5 text-[15px] font-medium tracking-tight sm:px-6">Top pools</h2>
       {pools.length === 0 ? (
-        <p className="p-4 text-sm text-muted">No pools found.</p>
+        <p className="px-6 pb-6 text-sm text-muted">No pools found.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="border-b border-border text-left text-xs text-muted">
+            <thead className="border-b border-border text-left text-xs text-subtle">
               <tr>
                 <th className={th}>Pair</th>
                 <th className={`${th} hidden sm:table-cell`}>DEX</th>
@@ -49,7 +49,7 @@ export async function TokenPools({ network, address, now }: { network: NetworkId
                 const price = isQuote ? p.quotePriceUsd : p.priceUsd;
                 const change = isQuote ? null : p.priceChange.h24;
                 return (
-                <tr key={p.id} className="hover:bg-surface-2">
+                <tr key={p.id} className="transition-colors hover:bg-white/[0.025]">
                   <td className={`${td} max-w-36 truncate font-medium sm:max-w-64`}>
                     <a
                       href={`https://www.geckoterminal.com/${NETWORKS[network].onchainId}/pools/${p.address}`}
@@ -60,14 +60,20 @@ export async function TokenPools({ network, address, now }: { network: NetworkId
                       {p.name}
                     </a>
                   </td>
-                  <td className={`${td} hidden text-muted sm:table-cell`}>{p.dex?.name ?? "—"}</td>
-                  <td className={`${td} hidden text-right font-mono sm:table-cell`}>{formatPrice(price)}</td>
+                  <td className={`${td} hidden sm:table-cell`}>
+                    {p.dex?.name ? (
+                      <span className="rounded-lg border border-border bg-surface-2/60 px-2 py-1 text-xs text-muted">{p.dex.name}</span>
+                    ) : (
+                      <span className="text-subtle">—</span>
+                    )}
+                  </td>
+                  <td className={`${td} num hidden text-right sm:table-cell`}>{formatPrice(price)}</td>
                   <td className={`${td} text-right`}>
                     <Change value={change} />
                   </td>
-                  <td className={`${td} hidden text-right sm:table-cell`}>{formatUsdCompact(p.volume24hUsd)}</td>
-                  <td className={`${td} text-right`}>{formatUsdCompact(p.liquidityUsd)}</td>
-                  <td className={`${td} hidden text-right text-muted md:table-cell`}>{formatAge(p.createdAt, now)}</td>
+                  <td className={`${td} num hidden text-right sm:table-cell`}>{formatUsdCompact(p.volume24hUsd)}</td>
+                  <td className={`${td} num text-right`}>{formatUsdCompact(p.liquidityUsd)}</td>
+                  <td className={`${td} num hidden text-right text-muted md:table-cell`}>{formatAge(p.createdAt, now)}</td>
                 </tr>
                 );
               })}
