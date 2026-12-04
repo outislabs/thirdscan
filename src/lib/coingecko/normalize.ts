@@ -5,6 +5,8 @@ import type {
   NumStr,
   PoolResource,
   TokenResource,
+  TradeResource,
+  TxCounts,
 } from "./types";
 
 /** Flat, numeric view of a pool for UI tables. Safe to pass to the client. */
@@ -22,11 +24,22 @@ export interface PoolRow {
   /** Base token price change, %. */
   priceChange: { m5: number | null; h1: number | null; h6: number | null; h24: number | null };
   volume24hUsd: number | null;
+  /** Volume in the last hour (USD). */
+  volume1hUsd: number | null;
   liquidityUsd: number | null;
   fdvUsd: number | null;
   marketCapUsd: number | null;
   txns24h: { buys: number; sells: number } | null;
+  /** Last hour: trades and unique wallets on each side. */
+  txns1h: TxnCounts | null;
   createdAt: string | null;
+}
+
+export interface TxnCounts {
+  buys: number;
+  sells: number;
+  buyers: number;
+  sellers: number;
 }
 
 export interface TokenRef {
@@ -67,6 +80,11 @@ function toTokenRef(id: string, res: TokenResource | undefined): TokenRef {
   };
 }
 
+function txnCounts(t: TxCounts): TxnCounts {
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  return { buys: n(t.buys), sells: n(t.sells), buyers: n(t.buyers), sellers: n(t.sellers) };
+}
+
 export function normalizePools(res: JsonApiList<PoolResource>): PoolRow[] {
   const inc = indexIncluded(res.included);
 
@@ -82,6 +100,7 @@ export function normalizePools(res: JsonApiList<PoolResource>): PoolRow[] {
     const dexId = rel.dex?.data?.id;
     const dexRes = dexId ? (inc.get(`dex:${dexId}`) as DexResource | undefined) : undefined;
     const tx = a.transactions?.h24;
+    const tx1h = a.transactions?.h1;
 
     return {
       id: p.id,
@@ -99,10 +118,12 @@ export function normalizePools(res: JsonApiList<PoolResource>): PoolRow[] {
         h24: num(a.price_change_percentage?.h24),
       },
       volume24hUsd: num(a.volume_usd?.h24),
+      volume1hUsd: num(a.volume_usd?.h1),
       liquidityUsd: num(a.reserve_in_usd),
       fdvUsd: num(a.fdv_usd),
       marketCapUsd: num(a.market_cap_usd),
       txns24h: tx ? { buys: tx.buys, sells: tx.sells } : null,
+      txns1h: tx1h ? txnCounts(tx1h) : null,
       createdAt: a.pool_created_at,
     };
   });
@@ -153,4 +174,35 @@ export function normalizeSearchTokens(
     }
   }
   return [...out.values()].slice(0, limit);
+}
+
+/** One swap in a pool (`/pools/{pool}/trades`). */
+export interface TradeRow {
+  txHash: string;
+  /** Epoch ms. */
+  timestamp: number;
+  kind: "buy" | "sell";
+  volumeUsd: number;
+  wallet: string;
+  isAnomalous: boolean;
+}
+
+/** Trades with a parseable time and USD volume, newest first. */
+export function normalizeTrades(res: JsonApiList<TradeResource>): TradeRow[] {
+  const out: TradeRow[] = [];
+  for (const t of res.data ?? []) {
+    const a = t.attributes;
+    const timestamp = Date.parse(a.block_timestamp);
+    const volumeUsd = num(a.volume_in_usd);
+    if (!Number.isFinite(timestamp) || volumeUsd === null || (a.kind !== "buy" && a.kind !== "sell")) continue;
+    out.push({
+      txHash: a.tx_hash,
+      timestamp,
+      kind: a.kind,
+      volumeUsd,
+      wallet: a.tx_from_address,
+      isAnomalous: a.is_anomalous === true,
+    });
+  }
+  return out.sort((x, y) => y.timestamp - x.timestamp);
 }

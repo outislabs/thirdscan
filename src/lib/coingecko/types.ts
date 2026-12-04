@@ -110,6 +110,19 @@ export type DexResource = JsonApiResource<"dex", DexAttributes>;
 
 export type IncludedResource = TokenResource | DexResource | PoolResource;
 
+// ---------- Pool trades ----------
+
+export interface TradeAttributes {
+  block_timestamp: string;
+  tx_hash: string;
+  tx_from_address: string;
+  kind: "buy" | "sell";
+  volume_in_usd: NumStr;
+  is_anomalous?: boolean;
+}
+
+export type TradeResource = JsonApiResource<"trade", TradeAttributes>;
+
 // ---------- Coins (aggregated CoinGecko data) ----------
 
 export type CurrencyMap = Record<string, number | null>;
