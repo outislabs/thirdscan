@@ -74,7 +74,11 @@ export const SIGNALS_CONFIG = {
 
   /** Tokenized stock vs the stock's last close while the US market is shut (abs %). */
   offHoursMove: {
+    /** Moves at or above this get their own signal (medium from 5%, high from 10%). */
     severity: [3, 5, 10],
+    individualMinPct: 5,
+    /** Moves from 3% up to individualMinPct are summed up in one digest signal per run. */
+    digestMinPct: 3,
   },
 
   /** Sector share of tracked volume vs the previous live daily snapshot. */

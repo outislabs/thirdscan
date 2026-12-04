@@ -114,14 +114,52 @@ describe("detectOffHoursMoves", () => {
     ...over,
   });
 
-  it("reports moves from the last close while the market is shut", () => {
-    const [s] = detectOffHoursMoves([row()], closed, NOW);
+  it("gives moves of 5% or more their own signal", () => {
+    const [s] = detectOffHoursMoves([row({ premiumPct: -6.2 })], closed, NOW);
     expect(s.type).toBe("off_hours_move");
     expect(s.category).toBe("stocks");
-    expect(s.text).toBe("trading 4.8% below Thursday's close");
+    expect(s.severity).toBe("medium");
+    expect(s.text).toBe("trading 6.2% below Thursday's close");
     expect(s.detail).toBe("xStocks · NVDA closed at $158.00 · $2.3M liquidity");
-    expect(s.metric.display).toBe("−4.8%");
+    expect(s.metric.display).toBe("−6.2%");
     expect(s.subject.id).toBe(`NVDAX:${lastClose}:down`);
+    expect(detectOffHoursMoves([row({ premiumPct: 12.6 })], closed, NOW)[0].severity).toBe("high");
+  });
+
+  it("folds 3-5% moves into one digest per run", () => {
+    const rows = [
+      row({ address: "A", symbol: "AMDx", premiumPct: -3.2 }),
+      row({ address: "B", symbol: "RUM", premiumPct: -4.9 }),
+      row({ address: "C", symbol: "KOx", premiumPct: 3.4 }),
+      row({ address: "D", symbol: "GPRO", premiumPct: 12.6 }),
+      row({ address: "E", symbol: "DJT", premiumPct: -2.9 }),
+    ];
+    const out = detectOffHoursMoves(rows, closed, NOW);
+    expect(out).toHaveLength(2);
+    expect(out[0].subject.label).toBe("GPRO");
+
+    const digest = out[1];
+    expect(digest.severity).toBe("low");
+    expect(digest.direction).toBeNull();
+    expect(digest.link).toBe("/stocks");
+    expect(`${digest.subject.label} ${digest.text}`).toBe("3 stock tokens are 3–5% away from Thursday's close");
+    expect(digest.detail).toBe("Biggest: RUM −4.9% · 2 down, 1 up");
+    expect(digest.metric.display).toBe("−4.9%");
+    expect(digest.subject.tokenAddress).toBe("B");
+    expect(digest.subject.id).toMatch(new RegExp(`^digest:${lastClose}:[0-9a-f]{8}$`));
+
+    // Same members next run (in any order, prices moved a little): same id, so no repeat.
+    const again = detectOffHoursMoves([rows[2], { ...rows[0], premiumPct: -3.5 }, rows[1]], closed, NOW + 30 * MIN);
+    expect(again.find((s) => s.subject.id.startsWith("digest:"))!.subject.id).toBe(digest.subject.id);
+    // A token joins: new digest.
+    const more = detectOffHoursMoves([...rows, row({ address: "F", premiumPct: 3.1 })], closed, NOW);
+    expect(more.find((s) => s.subject.id.startsWith("digest:"))!.subject.id).not.toBe(digest.subject.id);
+  });
+
+  it("words a one-token digest", () => {
+    const [d] = detectOffHoursMoves([row({ premiumPct: 4.1 })], closed, NOW);
+    expect(`${d.subject.label} ${d.text}`).toBe("1 stock token is 3–5% away from Thursday's close");
+    expect(d.detail).toBe("Biggest: NVDAx +4.1% · 1 up");
   });
 
   it("ignores open markets, small moves, check-ratio rows and missing quotes", () => {

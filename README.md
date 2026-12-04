@@ -183,7 +183,7 @@ Thirdscan watches Solana for events and explains each one in a sentence, e.g. "F
 | Whale trade | Trades of the 10 busiest trending pools (`/pools/{pool}/trades`, min USD filter) | One swap ≥ $25K that is also ≥ 2% of the pool's liquidity; anomalous trades skipped |
 | Liquidity pulled | Pool liquidity vs an earlier reading | ≥ 30% gone beyond what the price move explains. A constant-product pool's USD liquidity scales with √(base price × quote price), so a 50% dump alone cuts it ~29%; the earlier reading is scaled by that before comparing |
 | Holder surge | Holder count from token info vs an earlier reading | +10% and +500 holders within 30 min to 6 h |
-| Off-hours move | Stocks radar | US market shut and the token is ≥ 3% from the stock's last close ("check ratio" rows skipped) |
+| Off-hours move | Stocks radar | US market shut and the token is ≥ 5% from the stock's last close ("check ratio" rows skipped). Moves of 3–5% are folded into one digest per run (how many, and the biggest), which is only added again when the set of tokens in it changes |
 | Sector shift | Sector overview vs the previous live daily snapshot | A sector's share of tracked volume moves ≥ 3 pts, or one sector overtakes another (both ≥ 5%) |
 | Risk | Safety score of the top 15 trending tokens | Score below 40 (same score as the token page), or flagged as a honeypot |
 
