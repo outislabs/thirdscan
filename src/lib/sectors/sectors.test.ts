@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyCalibration,
   assignSectors,
+  CALIBRATION_MAX,
+  calibrationFactors,
   estimateSnapshots,
   buildSectorOverview,
   capWeightedChange,
@@ -160,5 +163,48 @@ describe("estimateSnapshots", () => {
     expect(top.ai).toEqual(["b", "a"]);
     expect(top.memes).toEqual(["d", "c"]);
     expect(top.defi).toEqual([]);
+  });
+});
+
+describe("calibration", () => {
+  const snapOf = (day: string, vols: Partial<Record<SectorId, number>>, estimated = true): SectorSnapshot => {
+    const total = Object.values(vols).reduce((a, b) => a + (b ?? 0), 0);
+    return {
+      day, takenAt: `${day}T00:05:00Z`, estimated, totalVolumeUsd: total,
+      sectors: Object.fromEntries(Object.entries(vols).map(([id, v]) => [id, { volumeUsd: v!, sharePct: (v! / total) * 100 }])),
+    };
+  };
+
+  it("matches each sector's average over the window to the live day, keeping daily movement", () => {
+    // Estimates average memes 20 / defi 40 (memes understated); live has memes 60 / defi 40.
+    const window = [snapOf("2026-12-02", { memes: 10, defi: 30 }), snapOf("2026-12-03", { memes: 30, defi: 50 })];
+    const live = snapOf("2026-12-04", { memes: 60, defi: 40 }, false);
+    const factors = calibrationFactors(window, live);
+    expect(factors.memes).toBe(3);
+    expect(factors.defi).toBe(1);
+
+    const [d2, d3] = applyCalibration(window, factors);
+    expect(d2.sectors.memes).toMatchObject({ volumeUsd: 30, factor: 3 });
+    expect(d2.sectors.memes?.sharePct).toBeCloseTo(50);
+    expect(d3.sectors.memes?.volumeUsd).toBe(90);
+    expect(d3.sectors.memes?.sharePct).toBeCloseTo((90 / 140) * 100);
+    expect(d3.estimated).toBe(true);
+    // The window's average share now equals live (60%): no jump at the boundary.
+    const avgMemes = (d2.sectors.memes!.volumeUsd + d3.sectors.memes!.volumeUsd) / 2;
+    const avgTotal = (d2.totalVolumeUsd + d3.totalVolumeUsd) / 2;
+    expect((avgMemes / avgTotal) * 100).toBeCloseTo(60);
+    expect(Object.values(d2.sectors).reduce((a, x) => a + (x?.sharePct ?? 0), 0)).toBeCloseTo(100);
+  });
+
+  it("falls back to the overall factor and clamps outliers", () => {
+    const est = snapOf("2026-12-03", { memes: 10, defi: 10, ai: 1 });
+    est.sectors.ai = { volumeUsd: 0.001, sharePct: 0 };
+    const live = snapOf("2026-12-04", { memes: 40, defi: 20, depin: 5, ai: 50 }, false);
+    const f = calibrationFactors([est], live);
+    expect(f.memes).toBe(4);
+    expect(f.ai).toBe(CALIBRATION_MAX); // 50 / 0.001 is clamped
+    // No estimate volume for depin (and none at all for stocks): overall factor live/est total.
+    expect(f.depin).toBeCloseTo(115 / 21);
+    expect(f.stocks).toBeCloseTo(115 / 21);
   });
 });

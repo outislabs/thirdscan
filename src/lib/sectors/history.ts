@@ -5,7 +5,11 @@ import type { NetworkId } from "@/lib/networks";
 import { isMissingTable, SupabaseNotConfiguredError } from "@/lib/supabase/server";
 import { loadSectorData } from "./load-sectors";
 import {
+  applyCalibration,
+  CALIBRATION_WINDOW_DAYS,
+  calibrationFactors,
   estimateSnapshots,
+  rotationSeries,
   SECTORS,
   snapshotFromOverview,
   topOwnedAddresses,
@@ -44,8 +48,16 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return results;
 }
 
+export interface Calibration {
+  /** The live day the estimates were scaled to match. */
+  referenceDay: string;
+  factors: Record<SectorId, number>;
+}
+
 export interface BackfillResult {
+  /** Calibrated estimates for days with no live snapshot, oldest first. */
   snapshots: SectorSnapshot[];
+  calibration: Calibration | null;
   requested: number;
   failed: number;
   rateLimited: boolean;
@@ -53,12 +65,23 @@ export interface BackfillResult {
 
 /**
  * Estimate the last `days` days of sector volume from daily candles of each
- * sector's top tokens by today's volume. Rough by design (membership and the
- * top tokens are today's, and candles cover each token's main pool only), so
- * every snapshot is marked `estimated`.
+ * sector's top tokens by today's volume, marked `estimated`.
+ *
+ * Raw candle sums understate sectors whose volume is spread over many small
+ * tokens (and candles cover each token's main pool only), which would show
+ * as a jump where the live series starts. So the estimates are calibrated:
+ * each sector is scaled so its average over the week before the first live
+ * day (the earliest stored live snapshot, else the current overview) matches
+ * that live day (see calibrationFactors). Days that already have a live
+ * snapshot are left out, so saving never replaces live data.
  */
 export async function buildEstimatedHistory(network: NetworkId, now: number, days = HISTORY_DAYS): Promise<BackfillResult> {
-  const { members, activity } = await loadSectorData(network);
+  const today = utcDay(now);
+  const [{ members, activity, overview }, stored] = await Promise.all([
+    loadSectorData(network),
+    // If storage is unreachable, calibrate against today; the write will report the storage error.
+    readSnapshots(utcDay(now - days * DAY_MS)).catch(() => [] as SectorSnapshot[]),
+  ]);
   const top = topOwnedAddresses(members, activity, BACKFILL_TOKENS_PER_SECTOR);
   const jobs = SECTORS.flatMap(({ id }) => top[id].map((address) => ({ id, address })));
 
@@ -80,12 +103,27 @@ export async function buildEstimatedHistory(network: NetworkId, now: number, day
     (candles[id] ??= []).push(r.value.data.attributes.ohlcv_list);
   });
 
-  const tooManyFailed = jobs.length > 0 && failed / jobs.length > MAX_FAILED_SHARE;
+  const summary = { requested: jobs.length, failed, rateLimited };
+  if (jobs.length > 0 && failed / jobs.length > MAX_FAILED_SHARE) {
+    return { snapshots: [], calibration: null, ...summary };
+  }
+
+  const liveStored = rotationSeries(stored).filter((s) => !s.estimated && s.day <= today);
+  const liveDays = new Set(liveStored.map((s) => s.day));
+  const liveRef = liveStored[0] ?? snapshotFromOverview(overview, now);
+  const raw = estimateSnapshots(candles, today, days, new Date(now).toISOString());
+  const windowStart = utcDay(Date.parse(`${liveRef.day}T00:00:00Z`) - CALIBRATION_WINDOW_DAYS * DAY_MS);
+  const window = raw.filter((s) => s.day >= windowStart && s.day < liveRef.day);
+  const missing = raw.filter((s) => !liveDays.has(s.day));
+  if (window.length === 0 || liveRef.totalVolumeUsd <= 0) {
+    // Nothing to calibrate against: don't save uncalibrated estimates.
+    return { snapshots: [], calibration: null, ...summary };
+  }
+  const factors = calibrationFactors(window, liveRef);
   return {
-    snapshots: tooManyFailed ? [] : estimateSnapshots(candles, utcDay(now), days, new Date(now).toISOString()),
-    requested: jobs.length,
-    failed,
-    rateLimited,
+    snapshots: applyCalibration(missing, factors),
+    calibration: { referenceDay: liveRef.day, factors },
+    ...summary,
   };
 }
 

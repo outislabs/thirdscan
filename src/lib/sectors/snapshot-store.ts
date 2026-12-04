@@ -45,8 +45,9 @@ export async function readSnapshots(sinceDay: string): Promise<SectorSnapshot[]>
 
 /**
  * Save snapshots. `overwrite` replaces existing days (the daily cron's live
- * capture, which should win over an estimate); otherwise existing days are
- * left alone (write-on-first-view and the estimated backfill).
+ * capture, which should win over an estimate, and the backfill, which only
+ * passes days without a live snapshot); otherwise existing days are left
+ * alone (write-on-first-view).
  */
 export async function writeSnapshots(snapshots: SectorSnapshot[], { overwrite }: { overwrite: boolean }) {
   if (snapshots.length === 0) return;

@@ -71,6 +71,10 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
     shares: toShares(s),
   }));
   const hasEstimates = points.some((p) => p.estimated);
+  // Estimates saved by the calibrated backfill carry their per-sector factor.
+  const calibrated = series
+    .filter((s) => s.estimated)
+    .every((s) => Object.values(s.sectors).some((x) => x?.factor !== undefined));
   const firstLive = points.find((p) => !p.estimated);
 
   return (
@@ -87,9 +91,11 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
           )}
           {hasEstimates && (
             <p>
-              Estimated days are rebuilt from daily candles of each sector&apos;s top 30 tokens (main pool only), so
-              they understate sectors with a long tail of small tokens, memes especially. Live snapshots
-              {firstLive && !firstLive.now ? ` start ${firstLive.day}` : " start from today"}.
+              Estimated days are rebuilt from daily candles of each sector&apos;s top 30 tokens
+              {calibrated
+                ? ", then scaled per sector to match the live measure on the first live day."
+                : " (main pool only), so they understate sectors with a long tail of small tokens, memes especially."}{" "}
+              Live snapshots {firstLive && !firstLive.now ? `start ${firstLive.day}` : "start from today"}.
             </p>
           )}
         </div>

@@ -199,7 +199,14 @@ export interface SectorSnapshot {
   /** True for days rebuilt from token OHLCV rather than captured live. */
   estimated: boolean;
   totalVolumeUsd: number;
-  sectors: Partial<Record<SectorId, { volumeUsd: number; sharePct: number }>>;
+  sectors: Partial<Record<SectorId, SnapshotSector>>;
+}
+
+export interface SnapshotSector {
+  volumeUsd: number;
+  sharePct: number;
+  /** Estimated days only: the calibration factor applied to the raw candle volume. */
+  factor?: number;
 }
 
 export function snapshotFromOverview(overview: SectorOverview, now: number, estimated = false): SectorSnapshot {
@@ -290,4 +297,61 @@ export function estimateSnapshots(
         ),
       };
     });
+}
+
+/** Bounds for a calibration factor; outside them the reference day is probably an outlier. */
+export const CALIBRATION_MIN = 0.25;
+export const CALIBRATION_MAX = 20;
+
+const clampFactor = (f: number) => Math.min(CALIBRATION_MAX, Math.max(CALIBRATION_MIN, f));
+
+/** Estimated days before the first live day that set the calibration level. */
+export const CALIBRATION_WINDOW_DAYS = 7;
+
+/**
+ * Per-sector factors that turn estimate-method volume into live-method
+ * volume: the first live day's volume ÷ the sector's average estimated volume
+ * over the days just before it (`window`, usually 7).
+ *
+ * Why a level over several days rather than the same day measured both ways:
+ * the estimate follows today's top tokens, which capture most of the volume
+ * on the live day itself but often barely traded a few days earlier (fresh
+ * memes, new stock listings). A same-day factor therefore leaves the jump at
+ * the boundary; matching the recent level removes it while each estimated
+ * day keeps its own movement. It assumes no trend across that week, so share
+ * changes across the boundary aren't reported (see shareChange).
+ *
+ * A sector with no estimated volume gets the overall factor, so it isn't
+ * left at its raw (understated) level.
+ */
+export function calibrationFactors(window: SectorSnapshot[], live: SectorSnapshot): Record<SectorId, number> {
+  const n = Math.max(window.length, 1);
+  const mean = (id: SectorId) => window.reduce((a, s) => a + (s.sectors[id]?.volumeUsd ?? 0), 0) / n;
+  const meanTotal = window.reduce((a, s) => a + s.totalVolumeUsd, 0) / n;
+  const overall = meanTotal > 0 && live.totalVolumeUsd > 0 ? clampFactor(live.totalVolumeUsd / meanTotal) : 1;
+  return Object.fromEntries(
+    SECTORS.map(({ id }) => {
+      const est = mean(id);
+      const liv = live.sectors[id]?.volumeUsd ?? 0;
+      return [id, est > 0 && liv > 0 ? clampFactor(liv / est) : overall];
+    }),
+  ) as Record<SectorId, number>;
+}
+
+/** Scale each estimated day's sector volumes by `factors` and recompute total and shares. */
+export function applyCalibration(snapshots: SectorSnapshot[], factors: Record<SectorId, number>): SectorSnapshot[] {
+  return snapshots.map((snap) => {
+    const volumes = SECTORS.map(({ id }) => (snap.sectors[id]?.volumeUsd ?? 0) * factors[id]);
+    const total = volumes.reduce((a, b) => a + b, 0);
+    return {
+      ...snap,
+      totalVolumeUsd: total,
+      sectors: Object.fromEntries(
+        SECTORS.map(({ id }, i) => [
+          id,
+          { volumeUsd: volumes[i], sharePct: total > 0 ? (volumes[i] / total) * 100 : 0, factor: factors[id] },
+        ]),
+      ),
+    };
+  });
 }
