@@ -15,7 +15,7 @@ import { CHART_RANGES, type Candle, type ChartRange } from "@/lib/chart-ranges";
 import { formatPrice } from "@/lib/format";
 
 const COLORS = {
-  text: "#646a78",
+  text: "#7d8391",
   grid: "#ffffff08",
   accent: "#8fa2ff",
   volume: "#8fa2ff1a",
@@ -60,8 +60,8 @@ export function PriceChart({ network, pool, token, poolLabel, initialRange, init
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.22 } },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
       crosshair: {
-        vertLine: { color: "#ffffff26", labelBackgroundColor: "#262833" },
-        horzLine: { color: "#ffffff26", labelBackgroundColor: "#262833" },
+        vertLine: { color: "#ffffff26", labelBackgroundColor: "#1f2027" },
+        horzLine: { color: "#ffffff26", labelBackgroundColor: "#1f2027" },
       },
       localization: { priceFormatter: (p: number) => formatPrice(p) },
     });
@@ -71,7 +71,7 @@ export function PriceChart({ network, pool, token, poolLabel, initialRange, init
       lineType: LineType.Curved,
       topColor: "#8fa2ff42",
       bottomColor: "#8fa2ff00",
-      crosshairMarkerBorderColor: "#15161c",
+      crosshairMarkerBorderColor: "#0e0f13",
       crosshairMarkerBackgroundColor: COLORS.accent,
       priceLineColor: "#8fa2ff66",
       priceFormat: { type: "custom", minMove: 1e-12, formatter: (p: number) => formatPrice(p) },
@@ -147,7 +147,7 @@ export function PriceChart({ network, pool, token, poolLabel, initialRange, init
       <div className="relative -mx-1 h-72 sm:h-80">
         <div ref={containerRef} className="absolute inset-0" />
         {(status.kind !== "idle" || empty) && (
-          <div className="absolute inset-0 grid place-items-center rounded-xl bg-[#16171d]/80 text-sm text-muted backdrop-blur-[2px]">
+          <div className="absolute inset-0 grid place-items-center rounded-xl bg-surface-2/80 text-sm text-muted backdrop-blur-[2px]">
             {status.kind === "loading"
               ? "Loading…"
               : status.kind === "error"

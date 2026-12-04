@@ -3,19 +3,24 @@
 /* Thirdscan design tokens. Dark-only. Colours are theme tokens so utilities
    like bg-surface / text-muted / text-up / border-border work everywhere. */
 @theme inline {
-  /* Surfaces: soft charcoal base, cards one step lighter. */
-  --color-background: #0f1014;
-  --color-sidebar: #121318;
-  --color-surface: #17181e;
-  --color-surface-2: #1e2028;
-  --color-surface-3: #262833;
+  /* Surfaces: rich black base; cards lift a step with a faint top-light
+     gradient (card-top -> surface); inner panels one step above cards. */
+  --color-background: #07080a;
+  --color-sidebar: #0a0b0e;
+  --color-surface: #0e0f13;
+  --color-card-top: #111216;
+  --color-surface-2: #16171c;
+  --color-surface-3: #1f2027;
+  /* Row hover on opaque table cells (between surface and surface-2). */
+  --color-row-hover: #131419;
   --color-border: #ffffff0f;
-  --color-border-strong: #ffffff1a;
+  --color-border-strong: #ffffff14;
 
   /* Text hierarchy. */
   --color-foreground: #eceef3;
   --color-muted: #9399a8;
-  --color-subtle: #646a78;
+  /* >= 4.5:1 on background, cards and panels (WCAG AA for 11px labels). */
+  --color-subtle: #7d8391;
 
   /* Accent: periwinkle. Up/down only for change and pass/fail; amber for warnings. */
   --color-accent: #8fa2ff;
@@ -35,7 +40,7 @@
 
 :root {
   color-scheme: dark;
-  scrollbar-color: #2c2e39 transparent;
+  scrollbar-color: #24252d transparent;
   scrollbar-width: thin;
 }
 
@@ -64,7 +69,7 @@ body {
   .card {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
-    background: linear-gradient(180deg, #1a1b22 0%, #15161c 100%);
+    background: linear-gradient(180deg, var(--color-card-top) 0%, var(--color-surface) 100%);
   }
 
   /* AI card: tinted with the accent. */
@@ -73,14 +78,14 @@ body {
     border-radius: var(--radius-card);
     background:
       radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--color-accent) 20%, transparent) 0%, transparent 60%),
-      linear-gradient(180deg, #1c1e29 0%, #16171e 100%);
+      linear-gradient(180deg, #14161f 0%, #0f1014 100%);
   }
 
   /* Inner panel inside a card. */
   .panel {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-panel);
-    background: color-mix(in srgb, var(--color-surface-2) 70%, transparent);
+    background: var(--color-surface-2);
   }
 
   /* Small-caps section label. */

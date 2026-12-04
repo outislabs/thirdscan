@@ -97,9 +97,9 @@ export function LogoMark({ size = 30 }: { size?: number }) {
       }}
     >
       <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 20 20">
-        <rect x="2" y="11" width="4" height="7" rx="2" fill="#0f1014" fillOpacity="0.85" />
-        <rect x="8" y="6.5" width="4" height="11.5" rx="2" fill="#0f1014" fillOpacity="0.85" />
-        <rect x="14" y="2" width="4" height="16" rx="2" fill="#0f1014" fillOpacity="0.85" />
+        <rect x="2" y="11" width="4" height="7" rx="2" fill="#07080a" fillOpacity="0.85" />
+        <rect x="8" y="6.5" width="4" height="11.5" rx="2" fill="#07080a" fillOpacity="0.85" />
+        <rect x="14" y="2" width="4" height="16" rx="2" fill="#07080a" fillOpacity="0.85" />
       </svg>
     </span>
   );

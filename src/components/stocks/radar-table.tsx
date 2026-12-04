@@ -80,7 +80,7 @@ function Premium({ row, marketOpen }: { row: RadarRow; marketOpen: boolean }) {
 const th = "px-3 pt-1 pb-3 font-normal whitespace-nowrap last:pr-5";
 const td = "px-3 py-3.5 whitespace-nowrap last:pr-5";
 /** Keeps the ticker visible while the rest of the table scrolls sideways on phones. */
-const stickyCell = "sticky left-0 z-10 pl-4 sm:pl-5 group-hover:bg-[#1c1d24]";
+const stickyCell = "sticky left-0 z-10 pl-4 sm:pl-5 group-hover:bg-row-hover";
 /** Opaque cell backgrounds (sticky cells can't be see-through); wide rows get a warn tint. */
 const rowBg = "bg-surface";
 const wideBg = "bg-[color-mix(in_srgb,var(--color-warn)_4.5%,var(--color-surface))]";
@@ -172,7 +172,7 @@ export function RadarTable({
                   if ((e.target as HTMLElement).closest("a")) return;
                   router.push(href);
                 }}
-                className={`group cursor-pointer transition-colors hover:bg-[#1c1d24] ${wide ? wideBg : ""}`}
+                className={`group cursor-pointer transition-colors hover:bg-row-hover ${wide ? wideBg : ""}`}
               >
                 <td
                   className={`${stickyCell} max-w-44 py-2.5 sm:max-w-56 ${

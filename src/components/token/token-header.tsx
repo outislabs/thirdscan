@@ -74,7 +74,7 @@ export function TokenHeader({ network, token }: { network: NetworkId; token: Tok
     <header>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-5">
         <div className="flex min-w-0 items-center gap-4">
-          <span className="rounded-full ring-1 ring-border-strong ring-offset-4 ring-offset-[#191a21]">
+          <span className="rounded-full ring-1 ring-border-strong ring-offset-4 ring-offset-card-top">
             <TokenAvatar src={token.imageUrl} symbol={token.symbol} size={52} />
           </span>
           <div className="min-w-0">

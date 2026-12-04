@@ -244,7 +244,7 @@ function Chart({ points, sectors }: { points: RotationPoint[]; sectors: ChartSec
       {hp && (
         <div
           role="status"
-          className="pointer-events-none absolute top-6 z-10 w-[190px] rounded-xl border border-border-strong bg-[#1b1c23]/95 p-3 text-xs shadow-2xl shadow-black/50 backdrop-blur"
+          className="pointer-events-none absolute top-6 z-10 w-[190px] rounded-xl border border-border-strong bg-surface-2/95 p-3 text-xs shadow-2xl shadow-black/50 backdrop-blur"
           style={{ left: tooltipLeft }}
         >
           <p className="mb-1 font-medium">
