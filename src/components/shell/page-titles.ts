@@ -12,6 +12,9 @@ export function pageTitle(pathname: string, trendingRefreshSeconds: number): { t
   if (pathname === "/") {
     return { title: "Pulse", subtitle: "What's moving on Solana right now, and why" };
   }
+  if (pathname === "/signals") {
+    return { title: "Signals", subtitle: "Everything Thirdscan detected in the last 14 days, newest first" };
+  }
   if (pathname === "/tokens") {
     return {
       title: "Trending on Solana",

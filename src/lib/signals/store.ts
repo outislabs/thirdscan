@@ -4,7 +4,7 @@ import { supabaseRest } from "@/lib/supabase/server";
 import type { RecentSignal } from "./dedupe";
 import type { DetectorGroup } from "./schedule";
 import type { RunInfo, SignalRuns } from "./stats";
-import { CATEGORY_BY_TYPE, type Signal, type SignalCategory } from "./types";
+import { CATEGORY_BY_TYPE, type Severity, type Signal, type SignalCategory, type SignalType } from "./types";
 
 /**
  * Signal storage in Supabase (see supabase/migrations/*_signals.sql). All
@@ -99,8 +99,13 @@ export async function recentForDedupe(since: number): Promise<RecentSignal[]> {
 
 export interface ListOptions {
   category?: SignalCategory;
-  /** Only signals detected before this ISO time (pagination). */
+  type?: SignalType;
+  /** Only signals at or above this severity. */
+  minSeverity?: Exclude<Severity, "low">;
+  /** Only signals detected before this ISO time. */
   before?: string;
+  /** Only signals after this one in feed order (see `cursorFor`). Takes precedence over `before`. */
+  cursor?: string;
   limit?: number;
   timeoutMs?: number;
 }
@@ -108,11 +113,40 @@ export interface ListOptions {
 /** Timeout for reads that a page or the feed API waits on. */
 export const READ_TIMEOUT_MS = 4_000;
 
+/**
+ * Page cursor: the last signal's time and key. Feed order is newest first,
+ * then key, and one run writes many signals with the same time, so a time
+ * alone would skip the rest of that run on the next page.
+ */
+export function cursorFor(s: Pick<Signal, "detectedAt" | "key">): string {
+  return `${s.detectedAt}|${s.key}`;
+}
+
+/** Parses a cursor; null if it isn't one. */
+export function parseCursor(cursor: string): { at: string; key: string } | null {
+  const i = cursor.indexOf("|");
+  if (i < 1) return null;
+  const at = cursor.slice(0, i);
+  const key = cursor.slice(i + 1);
+  return Number.isFinite(Date.parse(at)) && key ? { at: new Date(at).toISOString(), key } : null;
+}
+
+/** A value inside a PostgREST or=(...) filter. */
+const quoted = (v: string) => `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+
 /** Newest first. */
-export async function listSignals({ category, before, limit = 50, timeoutMs }: ListOptions = {}): Promise<Signal[]> {
+export async function listSignals({ category, type, minSeverity, before, cursor, limit = 50, timeoutMs }: ListOptions = {}): Promise<Signal[]> {
+  const after = cursor ? parseCursor(cursor) : null;
+  if (cursor && !after) throw new Error("Invalid cursor");
   const filters = [
     category ? `category=eq.${category}` : null,
-    before ? `detected_at=lt.${enc(before)}` : null,
+    type ? `type=eq.${type}` : null,
+    minSeverity ? `severity=in.(${minSeverity === "high" ? "high" : "medium,high"})` : null,
+    after
+      ? `or=${enc(`(detected_at.lt.${quoted(after.at)},and(detected_at.eq.${quoted(after.at)},key.gt.${quoted(after.key)}))`)}`
+      : before
+        ? `detected_at=lt.${enc(before)}`
+        : null,
   ].filter(Boolean);
   const rows = await supabaseRest<SignalRow[]>(
     `signals?select=${SIGNAL_COLUMNS}&${filters.map((f) => `${f}&`).join("")}order=detected_at.desc,key.asc&limit=${Math.min(Math.max(limit, 1), 200)}`,
@@ -126,16 +160,20 @@ export interface SignalCounts {
   high: number;
   medium: number;
   low: number;
+  byType: Partial<Record<SignalType, number>>;
 }
 
-/** Signals detected since `since` (epoch ms), by severity. */
+/** Signals detected since `since` (epoch ms), by severity and by type. */
 export async function countSignalsSince(since: number, { timeoutMs }: { timeoutMs?: number } = {}): Promise<SignalCounts> {
-  const rows = await supabaseRest<{ severity: Signal["severity"] }[]>(
-    `signals?select=severity&detected_at=gte.${iso(since)}&limit=20000`,
+  const rows = await supabaseRest<{ type: SignalType; severity: Severity }[]>(
+    `signals?select=type,severity&detected_at=gte.${iso(since)}&limit=20000`,
     { timeoutMs },
   );
-  const counts: SignalCounts = { total: rows.length, high: 0, medium: 0, low: 0 };
-  for (const r of rows) counts[r.severity]++;
+  const counts: SignalCounts = { total: rows.length, high: 0, medium: 0, low: 0, byType: {} };
+  for (const r of rows) {
+    counts[r.severity]++;
+    counts.byType[r.type] = (counts.byType[r.type] ?? 0) + 1;
+  }
   return counts;
 }
 

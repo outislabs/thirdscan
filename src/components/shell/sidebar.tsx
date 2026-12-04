@@ -32,7 +32,7 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
     label: "Tools",
     items: [
       { label: "Ask Thirdscan", href: null },
-      { label: "Signals", href: null },
+      { label: "Signals", href: "/signals" },
     ],
   },
 ];

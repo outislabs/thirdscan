@@ -90,12 +90,24 @@ export function TypeBadge({ signal }: { signal: Pick<Signal, "type" | "direction
  * line, the key metric and how long ago. The whole row links to the token,
  * stock or sector page.
  */
-export function SignalRow({ signal: s, now, fresh = false }: { signal: Signal; now: number; fresh?: boolean }) {
+export function SignalRow({
+  signal: s,
+  now,
+  fresh = false,
+  time,
+}: {
+  signal: Signal;
+  now: number;
+  fresh?: boolean;
+  /** Shown instead of the age (a clock time in history), with a tooltip. */
+  time?: { label: string; title: string };
+}) {
+  const age = formatAge(s.detectedAt, now);
   return (
     <li className={fresh ? "fade-in" : undefined}>
       <Link
         href={s.link}
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 transition-colors hover:bg-surface-2/60 sm:grid-cols-[150px_minmax(0,1fr)_auto_44px] sm:px-6"
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 transition-colors hover:bg-surface-2/60 sm:grid-cols-[150px_minmax(0,1fr)_auto_minmax(44px,auto)] sm:px-6"
       >
         <span className="col-span-2 sm:col-span-1">
           <TypeBadge signal={s} />
@@ -108,10 +120,10 @@ export function SignalRow({ signal: s, now, fresh = false }: { signal: Signal; n
         </span>
         <span className="flex flex-col items-end gap-0.5 self-start sm:self-center">
           <span className={`num text-sm whitespace-nowrap ${METRIC[s.metric.tone]}`}>{s.metric.display}</span>
-          <span className="num text-[11px] text-subtle sm:hidden">{formatAge(s.detectedAt, now)}</span>
+          <span className="num text-[11px] whitespace-nowrap text-subtle sm:hidden">{time?.label ?? age}</span>
         </span>
-        <time dateTime={s.detectedAt} className="num hidden text-right text-xs text-subtle sm:block">
-          {formatAge(s.detectedAt, now)}
+        <time dateTime={s.detectedAt} title={time?.title} className="num hidden text-right text-xs whitespace-nowrap text-subtle sm:block">
+          {time?.label ?? age}
         </time>
       </Link>
     </li>

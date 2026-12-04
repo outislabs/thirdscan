@@ -36,6 +36,7 @@ src/
     token/[address]/          Token intelligence page (+ not-found, error)
     stocks/                   Tokenized Stocks Radar
     sectors/                  Sector Rotation
+    signals/                  Signal history (filters in the URL, day groups, paging)
     api/                      Route handlers (JSON, server-side only)
       networks/[network]/pools/trending
       networks/[network]/pools/new
@@ -94,7 +95,7 @@ src/
 | `GET /api/stocks` | Tokenized Stocks Radar rows, market status and quote notices |
 | `GET /api/sectors` | Sector volumes, shares, market-cap-weighted changes and top 5 tokens |
 | `GET /api/categories?order=market_cap_desc` | Categories with market data (`?list=1` for IDs only) |
-| `GET /api/signals?category=risk&before={ISO}&limit=50` | Detected signals, newest first. `category`: `all`, `tokens`, `stocks`, `risk`, `market` |
+| `GET /api/signals?category=risk&type=risk&severity=high&cursor={nextCursor}&limit=50` | Detected signals, newest first. `category`: `all`, `tokens`, `stocks`, `risk`, `market`; `type`: one signal type; `severity`: minimum, `medium` or `high`. Page back by passing the response's `nextCursor` as `cursor` (time and key, so signals written in the same run aren't skipped); `before={ISO}` starts from a time instead. The first page carries `stale` (ISO) when it's the last good copy |
 
 Unknown or disabled networks return `404`, invalid params return `400`, and upstream rate limits return `429`.
 
@@ -201,6 +202,16 @@ Thirdscan watches Solana for events and explains each one in a sentence, e.g. "F
 - **Severity.** Each signal is low, medium or high from a three-step ladder in the config (e.g. volume spike 3× / 5× / 10×).
 - **De-duplication.** After a signal, the same type on the same subject stays quiet for a cooldown (2 h for spikes and pressure, 6 h for liquidity and holders, a day for sectors and risk) unless it gets more severe. Trades and pool launches are reported once. Each signal's storage key includes its cooldown window and severity, so two overlapping runs can't insert it twice.
 - **Storage: Supabase.** Apply [`supabase/migrations/20261204120000_signals.sql`](supabase/migrations/20261204120000_signals.sql) the same way as the snapshot migration. It creates `signals` (kept 14 days), `signal_readings` (earlier pool liquidity and holder counts, kept 24 h) and `signal_runs` (a lock, the last run and its stats per detector group). Row level security is on with no policies and no grants for `anon`/`authenticated`.
+
+### Signal history
+
+`/signals` lists every signal still stored (14 days), newest first.
+
+- **Last 24 hours.** How many signals, split by severity, and a tile per type with its 24 h count. The tiles are also the type filter.
+- **Filters.** Category (All, Tokens, Stocks, Risk, Market), priority (any, medium and up, high) and type, kept in the URL (`/signals?type=whale_trade&priority=high`) so a view can be linked. A type implies its category.
+- **List.** Grouped by day (Today, Yesterday, then dates) with clock times in the viewer's time zone. The server renders in UTC and the browser switches to local time after loading. Day headers stick under the top bar. "Show older signals" loads 50 more with the API cursor.
+- **New signals.** Every minute while the tab is visible the page checks for newer signals and offers them in a bar at the top ("3 new signals · Show") instead of shifting the list while it's being read.
+- **States.** Same as Pulse: reads give up after 4 s, then the last good copy is served and the header says "Delayed" with its age. Empty filters say what was looked for, e.g. "No high-priority whale trades in the last 14 days."
 
 ### How detection runs
 

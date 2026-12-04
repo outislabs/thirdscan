@@ -62,7 +62,7 @@ const signal = (over: Partial<Signal> = {}): Signal =>
 function input(withBaseline = true): BriefInput {
   return buildBriefInput({
     runs: runs(withBaseline),
-    counts24h: { total: 99, high: 5, medium: 20, low: 74 },
+    counts24h: { total: 99, high: 5, medium: 20, low: 74, byType: {} },
     signals: [signal(), signal({ key: "n", type: "new_pool", severity: "low" })],
     now: NOW,
   });

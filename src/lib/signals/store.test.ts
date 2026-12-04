@@ -3,10 +3,12 @@ import { detectVolumeSpikes } from "./detectors/pools";
 import {
   claimRun,
   countSignalsSince,
+  cursorFor,
   finishRun,
   fromRow,
   insertSignals,
   listSignals,
+  parseCursor,
   readReadings,
   readRuns,
   toRow,
@@ -61,10 +63,29 @@ describe("store requests", () => {
     );
   });
 
-  it("counts by severity", async () => {
-    reply = [{ severity: "high" }, { severity: "low" }, { severity: "low" }];
-    expect(await countSignalsSince(NOW)).toEqual({ total: 3, high: 1, medium: 0, low: 2 });
-    expect(query(calls[0])).toBe(`signals?select=severity&detected_at=gte.${new Date(NOW).toISOString()}&limit=20000`);
+  it("filters by type and minimum severity", async () => {
+    await listSignals({ type: "whale_trade", minSeverity: "medium" });
+    expect(query(calls[0])).toContain("&type=eq.whale_trade&severity=in.(medium,high)&order=");
+    await listSignals({ minSeverity: "high" });
+    expect(query(calls[1])).toContain("&severity=in.(high)&order=");
+  });
+
+  it("pages with a time-and-key cursor so a run's same-time signals aren't skipped", async () => {
+    const cursor = cursorFor({ detectedAt: "2026-12-04T14:10:00+00:00", key: 'off_hours_move:digest:1:"x":once:low' });
+    expect(parseCursor(cursor)).toEqual({ at: "2026-12-04T14:10:00.000Z", key: 'off_hours_move:digest:1:"x":once:low' });
+    expect(parseCursor("nope")).toBeNull();
+    await listSignals({ cursor, before: "2026-01-01T00:00:00Z" });
+    expect(decodeURIComponent(query(calls[0]))).toContain(
+      '&or=(detected_at.lt."2026-12-04T14:10:00.000Z",and(detected_at.eq."2026-12-04T14:10:00.000Z",key.gt."off_hours_move:digest:1:\\"x\\":once:low"))&order=',
+    );
+    expect(query(calls[0])).not.toContain("detected_at=lt.");
+    await expect(listSignals({ cursor: "bad" })).rejects.toThrow("Invalid cursor");
+  });
+
+  it("counts by severity and type", async () => {
+    reply = [{ type: "risk", severity: "high" }, { type: "new_pool", severity: "low" }, { type: "new_pool", severity: "low" }];
+    expect(await countSignalsSince(NOW)).toEqual({ total: 3, high: 1, medium: 0, low: 2, byType: { risk: 1, new_pool: 2 } });
+    expect(query(calls[0])).toBe(`signals?select=type,severity&detected_at=gte.${new Date(NOW).toISOString()}&limit=20000`);
   });
 
   it("reads readings for a list of subjects in a time window", async () => {

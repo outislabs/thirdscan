@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SignalRow } from "@/components/signals/signal-row";
@@ -125,6 +126,12 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
           ))}
         </ul>
       )}
+      <Link
+        href={filter === "all" ? "/signals" : `/signals?category=${filter}`}
+        className="block border-t border-border px-5 py-3 text-center text-[13px] text-muted transition-colors hover:bg-surface-2/60 hover:text-foreground sm:px-6"
+      >
+        See all signals from the last 14 days
+      </Link>
     </section>
   );
 }
