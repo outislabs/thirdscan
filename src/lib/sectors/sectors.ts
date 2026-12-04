@@ -1,0 +1,212 @@
+/**
+ * Solana sector rotation: which sectors on-chain money is trading in.
+ * Pure and client-safe; the server loader supplies members and volumes.
+ *
+ * Membership comes from CoinGecko categories (filtered to coins with a
+ * Solana contract), GeckoTerminal's pump.fun category, and the stock radar's
+ * token list. Volume is Solana DEX volume per token. A token in several
+ * sectors counts once, for the first sector in SECTORS order, so shares add
+ * up to 100% of the tracked volume.
+ */
+
+export type SectorId = "stocks" | "rwa" | "depin" | "ai" | "memes" | "defi";
+
+export interface SectorDef {
+  id: SectorId;
+  name: string;
+  /** CoinGecko categories whose Solana coins belong here. */
+  coingeckoCategories: string[];
+  /** GeckoTerminal categories whose Solana pools' base tokens belong here. */
+  onchainCategories: string[];
+  /** Chart colour (CSS colour). */
+  color: string;
+}
+
+/** In priority order: a token in several sectors is counted in the first. */
+export const SECTORS: readonly SectorDef[] = [
+  { id: "stocks", name: "Tokenized stocks", coingeckoCategories: [], onchainCategories: [], color: "#5b9cf6" },
+  { id: "rwa", name: "RWA", coingeckoCategories: ["real-world-assets-rwa"], onchainCategories: [], color: "#f5b84a" },
+  { id: "depin", name: "DePIN", coingeckoCategories: ["depin"], onchainCategories: [], color: "#2fc4b2" },
+  { id: "ai", name: "AI", coingeckoCategories: ["artificial-intelligence", "ai-agents"], onchainCategories: [], color: "#8b7cf6" },
+  { id: "memes", name: "Memes", coingeckoCategories: ["solana-meme-coins"], onchainCategories: ["pump-fun"], color: "#f2545b" },
+  { id: "defi", name: "DeFi", coingeckoCategories: ["decentralized-finance-defi"], onchainCategories: [], color: "#2fd17a" },
+];
+
+export const SECTOR_IDS = SECTORS.map((s) => s.id);
+export const sectorById = (id: SectorId) => SECTORS.find((s) => s.id === id)!;
+
+/** A token that belongs to a sector, with CoinGecko market data when it's listed there. */
+export interface SectorMember {
+  address: string;
+  coinId: string | null;
+  marketCapUsd: number | null;
+  change24hPct: number | null;
+  change7dPct: number | null;
+}
+
+/** Solana DEX data for one token. */
+export interface TokenActivity {
+  symbol: string;
+  name: string;
+  imageUrl: string | null;
+  volume24hUsd: number | null;
+  liquidityUsd: number | null;
+}
+
+export interface SectorTopToken {
+  address: string;
+  symbol: string;
+  name: string;
+  imageUrl: string | null;
+  volume24hUsd: number;
+  change24hPct: number | null;
+}
+
+export interface SectorSummary {
+  id: SectorId;
+  name: string;
+  color: string;
+  volume24hUsd: number;
+  /** % of the volume across all tracked sectors. */
+  sharePct: number;
+  /** Market-cap-weighted price change of members listed on CoinGecko. */
+  change24hPct: number | null;
+  change7dPct: number | null;
+  /** Members counted in this sector (after de-duplication). */
+  tokenCount: number;
+  topTokens: SectorTopToken[];
+}
+
+export interface SectorOverview {
+  sectors: SectorSummary[];
+  totalVolume24hUsd: number;
+}
+
+/** First sector (in SECTORS order) that lists each address. */
+export function assignSectors(members: Record<SectorId, SectorMember[]>): Map<string, SectorId> {
+  const owner = new Map<string, SectorId>();
+  for (const { id } of SECTORS) {
+    for (const m of members[id] ?? []) if (!owner.has(m.address)) owner.set(m.address, id);
+  }
+  return owner;
+}
+
+/** Σ(cap × change) / Σ(cap) over members that have both; null when none do. */
+export function capWeightedChange(
+  members: SectorMember[],
+  pick: (m: SectorMember) => number | null,
+): number | null {
+  let weight = 0;
+  let sum = 0;
+  for (const m of members) {
+    const cap = m.marketCapUsd;
+    const chg = pick(m);
+    if (cap === null || !(cap > 0) || chg === null || !Number.isFinite(chg)) continue;
+    weight += cap;
+    sum += cap * chg;
+  }
+  return weight > 0 ? sum / weight : null;
+}
+
+export function buildSectorOverview(
+  members: Record<SectorId, SectorMember[]>,
+  activity: Map<string, TokenActivity>,
+  topN = 5,
+): SectorOverview {
+  const owner = assignSectors(members);
+
+  const perSector = SECTORS.map((def) => {
+    // Unique members owned by this sector.
+    const seen = new Set<string>();
+    const own: SectorMember[] = [];
+    for (const m of members[def.id] ?? []) {
+      if (owner.get(m.address) !== def.id || seen.has(m.address)) continue;
+      seen.add(m.address);
+      own.push(m);
+    }
+    const volume = own.reduce((s, m) => s + (activity.get(m.address)?.volume24hUsd ?? 0), 0);
+    const topTokens = own
+      .map((m) => ({ m, a: activity.get(m.address) }))
+      .filter((x): x is { m: SectorMember; a: TokenActivity } => !!x.a && (x.a.volume24hUsd ?? 0) > 0)
+      .sort((x, y) => (y.a.volume24hUsd ?? 0) - (x.a.volume24hUsd ?? 0))
+      .slice(0, topN)
+      .map(({ m, a }) => ({
+        address: m.address,
+        symbol: a.symbol,
+        name: a.name,
+        imageUrl: a.imageUrl,
+        volume24hUsd: a.volume24hUsd ?? 0,
+        change24hPct: m.change24hPct,
+      }));
+    return {
+      def,
+      volume,
+      own,
+      topTokens,
+    };
+  });
+
+  const total = perSector.reduce((s, x) => s + x.volume, 0);
+  return {
+    totalVolume24hUsd: total,
+    sectors: perSector.map(({ def, volume, own, topTokens }) => ({
+      id: def.id,
+      name: def.name,
+      color: def.color,
+      volume24hUsd: volume,
+      sharePct: total > 0 ? (volume / total) * 100 : 0,
+      change24hPct: capWeightedChange(own, (m) => m.change24hPct),
+      change7dPct: capWeightedChange(own, (m) => m.change7dPct),
+      tokenCount: own.length,
+      topTokens,
+    })),
+  };
+}
+
+// ---------- Snapshots and rotation ----------
+
+/** One day's sector volumes, as stored. */
+export interface SectorSnapshot {
+  /** UTC date, "YYYY-MM-DD". */
+  day: string;
+  /** ISO time the snapshot was taken. */
+  takenAt: string;
+  /** True for days rebuilt from token OHLCV rather than captured live. */
+  estimated: boolean;
+  totalVolumeUsd: number;
+  sectors: Partial<Record<SectorId, { volumeUsd: number; sharePct: number }>>;
+}
+
+export function snapshotFromOverview(overview: SectorOverview, now: number, estimated = false): SectorSnapshot {
+  const iso = new Date(now).toISOString();
+  return {
+    day: iso.slice(0, 10),
+    takenAt: iso,
+    estimated,
+    totalVolumeUsd: overview.totalVolume24hUsd,
+    sectors: Object.fromEntries(
+      overview.sectors.map((s) => [s.id, { volumeUsd: s.volume24hUsd, sharePct: s.sharePct }]),
+    ),
+  };
+}
+
+/** Share of each sector by day, oldest first. Live snapshots win over estimates for the same day. */
+export function rotationSeries(snapshots: SectorSnapshot[]): SectorSnapshot[] {
+  const byDay = new Map<string, SectorSnapshot>();
+  for (const s of snapshots) {
+    const existing = byDay.get(s.day);
+    if (!existing || (existing.estimated && !s.estimated)) byDay.set(s.day, s);
+  }
+  return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** Change in share (percentage points) from `days` before the latest snapshot to the latest. */
+export function shareChange(series: SectorSnapshot[], id: SectorId, days = 7): number | null {
+  const latest = series.at(-1);
+  if (!latest) return null;
+  const target = new Date(Date.parse(`${latest.day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+  const past = series.find((s) => s.day === target);
+  const now = latest.sectors[id]?.sharePct;
+  const then = past?.sectors[id]?.sharePct;
+  return now === undefined || then === undefined ? null : now - then;
+}
