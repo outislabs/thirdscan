@@ -12,6 +12,9 @@ export interface TokenMarket {
   priceUsd: number | null;
   volume24hUsd: number | null;
   liquidityUsd: number | null;
+  fdvUsd: number | null;
+  /** Null for tokens CoinGecko hasn't verified. */
+  marketCapUsd: number | null;
   imageUrl: string | null;
 }
 
@@ -31,6 +34,8 @@ export function toTokenMarket(t: TokenResource): TokenMarket {
     priceUsd: num(a.price_usd),
     volume24hUsd: num(a.volume_usd?.h24),
     liquidityUsd: num(a.total_reserve_in_usd),
+    fdvUsd: num(a.fdv_usd),
+    marketCapUsd: num(a.market_cap_usd),
     imageUrl: a.image_url && !a.image_url.includes("missing") ? a.image_url : null,
   };
 }

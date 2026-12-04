@@ -23,7 +23,7 @@ export function pool(over: Partial<PoolRow> = {}): PoolRow {
     liquidityUsd: 500_000,
     fdvUsd: 5_000_000,
     marketCapUsd: null,
-    txns24h: { buys: 1000, sells: 1000 },
+    txns24h: { buys: 1000, sells: 1000, buyers: 400, sellers: 400 },
     txns1h: { buys: 100, sells: 100, buyers: 50, sellers: 50 },
     createdAt: ago(30 * 24 * HOUR),
     ...over,

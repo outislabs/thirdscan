@@ -57,6 +57,7 @@ src/
     safety.ts                 Rule-based safety score (pure, tested)
     chart-ranges.ts, ohlcv.ts Chart ranges -> OHLCV candles
     ai/                       Server-only Claude client + AI summary
+    query/                    Query engine (schema, routes, ranking) for Ask Thirdscan and the Screener
     stocks/                   Stock token list, radar rows, loaders
     stock-quotes/             Server-only Finnhub quote client
     market-hours.ts           US market calendar (holidays, early closes)
@@ -140,6 +141,20 @@ The home page (`/`) is a summary of what's happening on Solana now. Everything o
 - **Live signals.** The newest 20 signals with All / Tokens / Stocks / Risk filters (kept in the URL as `?feed=risk`). Polls `/api/signals` every 30 s while the tab is visible; new rows fade in.
 - **Right column.** Sector heatmap (tiles sized by share of volume, tinted by change vs the day-old snapshot), the biggest off-hours stock moves, and the three trending tokens with the lowest safety score.
 - **States.** Each section has its own loading skeleton. Page and feed reads give up after 4 s; the server then serves the last good copy it read (in memory, per server instance) and the feed header says "Delayed" with its age. Only with nothing cached, or if Supabase isn't set up, do the sections show an error, and the page keeps retrying (it refreshes every 60 s).
+
+## Query engine
+
+`lib/query/` answers structured questions about Solana tokens. Ask Thirdscan and the Screener both use it.
+
+- **Schema** (`schema.ts`, client-safe). Universe (all, crypto, tokenized stocks), sectors, price change over 5m/1h/6h/24h/7d, 24h volume, liquidity, FDV, market cap, pool age, buy/sell pressure (70% of unique wallets on one side, as in the pressure signal), holder count, top-10 holder share, minimum safety score, stocks' move vs last close, sort and limit (1–25). `validateFilters` takes untrusted input (Claude's JSON, a URL, a chip edit), keeps what's valid and returns a plain sentence for everything it drops or can't run, e.g. "7-day change only works with a sector".
+- **Three routes** (`execute.ts`):
+  - **Pools:** CoinGecko's pool megafilter (`/onchain/pools/megafilter`, 20 pools a page), 1–3 calls. Most filters run inside CoinGecko; pressure, market cap and crypto-only are applied after.
+  - **Sector:** sector membership (the lists behind `/sectors`, cached 6 h), then `/tokens/multi` for up to 90 members, 30 per call. The only route with 7-day change.
+  - **Stocks:** the stocks radar rows, cached and shared with `/stocks`.
+- **Noise guards.** Pools need $10K liquidity (unless the question sets liquidity), at least 10 sells in 24 h, 24 h volume of at least 1% of liquidity, and no more liquidity than FDV. When price change matters, pools younger than the window are left out because their change is since launch. Copycats (several tokens with one symbol) collapse to the first. Stablecoins, liquid staking tokens and majors aren't results.
+- **Safety** is computed only for the top 10 results (3 calls per token, each score cached 1 h). With a safety minimum or sort, the first 15 matches are scored. If the month's CoinGecko pace is above 80% of the budget, that drops to 5 (+5).
+- **Caching.** Identical filter sets are cached for 10 minutes (`runQuery`).
+- **Cost.** 1–3 CoinGecko calls per query with safety cached, up to ~33 with nothing cached.
 
 ## Tokenized Stocks Radar
 

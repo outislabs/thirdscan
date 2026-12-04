@@ -22,7 +22,7 @@ export interface BudgetUsage {
  * Assumes the credit month is the UTC calendar month. Early in the month the
  * projection is noisy, so the first day is projected as if a day had passed.
  */
-export function projectedShare(usage: BudgetUsage, monthlyCredits = SIGNALS_CONFIG.budget.monthlyCredits): number {
+export function projectedShare(usage: BudgetUsage, monthlyCredits: number = SIGNALS_CONFIG.budget.monthlyCredits): number {
   const d = new Date(usage.readAt);
   const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
   const end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);

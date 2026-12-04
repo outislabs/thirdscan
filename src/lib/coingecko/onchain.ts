@@ -255,6 +255,23 @@ export async function getRecentPoolsWithLiquidity(
 }
 
 /**
+ * One page (20 pools) of the pool megafilter with arbitrary filters, for the
+ * query engine. Callers build `params` (see lib/query/rank.ts); the network
+ * is part of them.
+ */
+export async function getPoolsMegafilter(
+  params: Record<string, string | number | undefined>,
+  revalidate: number = TTL.onchain,
+): Promise<PoolRow[]> {
+  const res = await cgFetch<JsonApiList<PoolResource>>("/onchain/pools/megafilter", {
+    params,
+    revalidate,
+    tags: ["pools:megafilter:query"],
+  });
+  return normalizePools(res);
+}
+
+/**
  * A pool's trades in the last 24h (up to 300) of at least `minUsd`, newest
  * first (`/onchain/networks/{network}/pools/{pool}/trades`).
  */

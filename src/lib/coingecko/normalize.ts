@@ -29,7 +29,8 @@ export interface PoolRow {
   liquidityUsd: number | null;
   fdvUsd: number | null;
   marketCapUsd: number | null;
-  txns24h: { buys: number; sells: number } | null;
+  /** Last 24 hours: trades and unique wallets on each side. */
+  txns24h: TxnCounts | null;
   /** Last hour: trades and unique wallets on each side. */
   txns1h: TxnCounts | null;
   createdAt: string | null;
@@ -122,7 +123,7 @@ export function normalizePools(res: JsonApiList<PoolResource>): PoolRow[] {
       liquidityUsd: num(a.reserve_in_usd),
       fdvUsd: num(a.fdv_usd),
       marketCapUsd: num(a.market_cap_usd),
-      txns24h: tx ? { buys: tx.buys, sells: tx.sells } : null,
+      txns24h: tx ? txnCounts(tx) : null,
       txns1h: tx1h ? txnCounts(tx1h) : null,
       createdAt: a.pool_created_at,
     };
