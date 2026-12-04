@@ -6,11 +6,11 @@ Built with Next.js (App Router), TypeScript and Tailwind CSS. Deployed on Vercel
 
 ## Getting started
 
-Requires Node.js 20.9+ and a CoinGecko **Pro** API key (Analyst plan). An Anthropic API key is optional; it powers the AI summary on token pages.
+Requires Node.js 20.9+ and a CoinGecko **Pro** API key (Analyst plan). An Anthropic API key is optional; it powers the AI summary on token pages. A free Finnhub API key provides real stock prices for the Tokenized Stocks Radar.
 
 ```bash
 npm install
-cp .env.example .env.local   # then set COINGECKO_API_KEY (and ANTHROPIC_API_KEY)
+cp .env.example .env.local   # then set COINGECKO_API_KEY (+ ANTHROPIC_API_KEY, FINNHUB_API_KEY)
 npm run dev                  # http://localhost:3000
 ```
 
@@ -24,7 +24,7 @@ npm run dev                  # http://localhost:3000
 
 ### Deploying to Vercel
 
-Import the repo in Vercel and add `COINGECKO_API_KEY` and `ANTHROPIC_API_KEY` under **Settings → Environment Variables** (Production and Preview). No other config is needed.
+Import the repo in Vercel and add `COINGECKO_API_KEY`, `ANTHROPIC_API_KEY` and `FINNHUB_API_KEY` under **Settings → Environment Variables** (Production and Preview). No other config is needed.
 
 ## How it's organised
 
@@ -33,13 +33,15 @@ src/
   app/
     page.tsx                  Tokens: live "Trending on Solana" table
     token/[address]/          Token intelligence page (+ not-found, error)
-    stocks/, sectors/         Placeholder pages
+    stocks/                   Tokenized Stocks Radar
+    sectors/                  Placeholder page
     api/                      Route handlers (JSON, server-side only)
       networks/[network]/pools/trending
       networks/[network]/pools/new
       networks/[network]/pools/[pool]/ohlcv
       networks/[network]/tokens/[address]
       search
+      stocks
       categories
   components/                 UI (nav, search, tables, token page cards)
   lib/
@@ -48,9 +50,13 @@ src/
     safety.ts                 Rule-based safety score (pure, tested)
     chart-ranges.ts, ohlcv.ts Chart ranges -> OHLCV candles
     ai/                       Server-only Claude client + AI summary
+    stocks/                   Stock token list, radar rows, loaders
+    stock-quotes/             Server-only Finnhub quote client
+    market-hours.ts           US market calendar (holidays, early closes)
     coingecko/                Server-only CoinGecko Pro client
       client.ts               cgFetch: auth, caching, retries
       onchain.ts              Pools, token data/info, holders, OHLCV, search
+      rwas.ts                 Real world assets: issuers and their tokens
       coins.ts                Coin by ID / by contract address
       categories.ts           Categories (list + market data)
       normalize.ts            JSON:API pools -> flat PoolRow
@@ -74,6 +80,7 @@ src/
 | `GET /api/networks/solana/tokens/{address}?include=top_pools` | Onchain token data |
 | `GET /api/networks/solana/pools/{pool}/ohlcv?range=1d&token={address}` | Chart candles; `range`: `1h`, `4h`, `1d`, `1w` |
 | `GET /api/search?q=bonk` | Up to 8 tokens by name, symbol or address (2-64 chars) |
+| `GET /api/stocks` | Tokenized Stocks Radar rows, market status and quote notices |
 | `GET /api/categories?order=market_cap_desc` | Categories with market data (`?list=1` for IDs only) |
 
 Unknown or disabled networks return `404`, invalid params return `400`, and upstream rate limits return `429`.
@@ -108,6 +115,25 @@ The summary card uses **Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anth
 - **Caching.** Summaries are generated only when a token page is opened, then cached per token for 20 minutes (`unstable_cache`). Simultaneous requests for the same token share one Claude call. Failures aren't cached, so the next visit tries again.
 - **Failures.** If the key is missing, Claude is rate-limited or the call fails, the card shows "Summary unavailable right now". The rest of the page is unaffected.
 - **The key stays on the server.** `lib/ai` imports `server-only` and reads `ANTHROPIC_API_KEY` from the environment. The browser never talks to Anthropic.
+
+## Tokenized Stocks Radar
+
+`/stocks` compares tokenized stocks and ETFs on Solana with the real stock price.
+
+- **Which tokens.** CoinGecko's RWA endpoints list each issuer's tokens with their contract per chain (`/rwas/issuers/{id}`) and every underlying asset with its ticker (`/rwas/list`). We use the xStocks, Ondo, Backpack Securities and Securitize issuers. A token's ticker comes from its symbol minus the issuer's suffix (`NVDAx` → NVDA, `aaplon` → AAPL). Pre-IPO tokens and commodities are excluded, as they have no listed stock price. Only tokens with at least $10K of liquidity on Solana are shown (about 100 of ~1,300).
+- **Token price, volume and liquidity** come from Solana DEXs (`/onchain/networks/solana/tokens/multi`), not CoinGecko's cross-chain average.
+- **Stock price** comes from [Finnhub](https://finnhub.io) (`/quote`), because CoinGecko's RWA data covers the tokens' own market, not the underlying stock. The key is server-only and sent as a header.
+- **Premium/discount** = (token price − stock price) ÷ stock price. Gaps of 1% or more are highlighted. Gaps over 20% are marked "check ratio" and sorted last: the token may not equal exactly one share (for example after dividends or splits), or the pairing may be off.
+- **Market hours.** `lib/market-hours.ts` holds the NYSE calendar for 2026-27: 9:30-16:00 ET on weekdays, holidays and 13:00 early closes, with daylight saving handled. While the market is closed, the radar compares against the last close and says so; tokens keep trading, so some gap is expected then. Extend the holiday list before 2028.
+- **Caching and limits.**
+  - The token list is cached for an hour (5 CoinGecko calls).
+  - A liquidity screen over every stock token runs at most every 30 minutes (~45 calls).
+  - The tokens that pass get fresh prices every 30 seconds (~4 calls).
+  - Stock quotes are cached per ticker for 2 minutes while the market is open and 30 minutes while it's closed.
+  - Finnhub's free plan allows about 60 calls a minute, one ticker per call, so calls go through a limiter at 50 a minute and back off on `429`. On a cold cache, the first load may show some rows without a stock price; they fill in on the next refresh.
+  - Nothing is fetched unless someone opens the page.
+- **Failures.** If Finnhub is down, rate-limited or not configured, the radar still lists the tokens with a notice, and the gap columns stay empty.
+
 
 ---
 
