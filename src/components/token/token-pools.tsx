@@ -28,7 +28,7 @@ export async function TokenPools({ network, address, now }: { network: NetworkId
       {pools.length === 0 ? (
         <p className="px-6 pb-6 text-sm text-muted">No pools found.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-border text-left text-xs text-subtle">
               <tr>

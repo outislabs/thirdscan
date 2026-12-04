@@ -73,7 +73,7 @@ export function TrendingPoolsTable({
 
   return (
     <div className="card overflow-hidden pt-4">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-subtle">
             <tr className="border-b border-border">

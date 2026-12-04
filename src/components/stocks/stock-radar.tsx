@@ -4,6 +4,8 @@ import type { NetworkId } from "@/lib/networks";
 import { loadStockRadar } from "@/lib/stocks/load-radar";
 import { requestNow } from "@/lib/token-data";
 import type { RadarData } from "@/lib/stocks/radar";
+import { StateCard } from "@/components/ui/card";
+import { loadSparklines, SPARKLINE_TTL } from "@/lib/sparklines";
 import { MarketBanner } from "./market-banner";
 import { RadarTable } from "./radar-table";
 
@@ -18,26 +20,27 @@ export async function StockRadar({ network }: { network: NetworkId }) {
     const rateLimited = isRateLimitError(err);
     if (!rateLimited) console.error("[stock-radar]", err);
     return (
-      <div role="alert" className="rounded-lg border border-border bg-surface p-6 text-sm">
-        <p className="font-medium">{rateLimited ? "Rate limited by data provider" : "Couldn't load tokenized stocks"}</p>
-        <p className="mt-1 text-muted">
-          {rateLimited
+      <StateCard
+        title={rateLimited ? "Rate limited by data provider" : "Couldn't load tokenized stocks"}
+        message={
+          rateLimited
             ? `Too many requests to CoinGecko. Retrying automatically in ~${err.retryAfter}s.`
-            : "The data provider didn't respond. This page retries automatically."}
-        </p>
-      </div>
+            : "The data provider didn't respond. This page retries automatically."
+        }
+      />
     );
   }
 
-  const wide = data.rows.filter((r) => r.flag === "wide").length;
+  // Not awaited: the table renders now and each sparkline streams in.
+  const sparklines = loadSparklines(
+    network,
+    data.rows.map((r) => ({ key: r.address, token: r.address })),
+    SPARKLINE_TTL.stocks,
+  );
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       <MarketBanner data={data} />
-      <p className="text-xs text-muted">
-        {data.rows.length} tokens · {wide} {data.market.isOpen ? "with a gap" : "moved"} of 1% or more
-        {data.missingQuotes > 0 && data.quotesNotice !== "unavailable" && ` · ${data.missingQuotes} without a stock price`}
-      </p>
-      <RadarTable rows={data.rows} marketOpen={data.market.isOpen} />
+      <RadarTable rows={data.rows} marketOpen={data.market.isOpen} sparklines={sparklines} />
     </div>
   );
 }
