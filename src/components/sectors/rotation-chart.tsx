@@ -24,6 +24,22 @@ const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric"
 const formatDay = (day: string) => dayFmt.format(Date.parse(`${day}T00:00:00Z`));
 const pct = (n: number) => `${n.toFixed(1)}%`;
 
+/**
+ * Smooth path through points: quadratic curves via midpoints. Every edge of
+ * the stack uses the same parameterisation, so stacked edges never cross.
+ */
+function smooth(pts: (readonly [number, number])[]): string {
+  if (pts.length < 3) return pts.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join("");
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [cx, cy] = pts[i];
+    const [nx, ny] = pts[i + 1];
+    d += `Q${cx},${cy} ${(cx + nx) / 2},${(cy + ny) / 2}`;
+  }
+  const last = pts[pts.length - 1];
+  return `${d}L${last[0]},${last[1]}`;
+}
+
 /** Width of the element, tracked with ResizeObserver. */
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -49,21 +65,15 @@ export function RotationChart({ points, sectors }: { points: RotationPoint[]; se
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Legend">
           {sectors.map((s) => (
             <li key={s.id} className="flex items-center gap-1.5">
-              <span aria-hidden className="size-2.5 rounded-sm" style={{ background: s.color }} />
+              <span aria-hidden className="size-2.5 rounded-full" style={{ background: s.color }} />
               <span className="text-foreground">{s.name}</span>
-              {latest && <span className="tabular-nums">{pct(latest.shares[s.id])}</span>}
+              {latest && <span className="num">{pct(latest.shares[s.id])}</span>}
             </li>
           ))}
         </ul>
-        <div role="group" aria-label="View" className="flex rounded-md border border-border p-0.5 text-xs">
+        <div role="group" aria-label="View" className="seg">
           {(["chart", "table"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-              className={`rounded px-2 py-1 capitalize ${view === v ? "bg-surface-2 text-foreground" : "text-muted hover:text-foreground"}`}
-            >
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className="capitalize">
               {v}
             </button>
           ))}
@@ -136,23 +146,23 @@ function Chart({ points, sectors }: { points: RotationPoint[]; sectors: ChartSec
                   height={Math.max(y(lo) - y(hi), 0)}
                   fill={s.color}
                   stroke="var(--color-surface)"
-                  strokeWidth="1.5"
+                  strokeWidth="1.2"
                 />
               );
             }
-            const top = points.map((_, i) => `${x(i)},${y(stacks[i][k][1])}`);
-            const bottom = points.map((_, i) => `${x(i)},${y(stacks[i][k][0])}`).reverse();
-            return <path key={s.id} d={`M${top.join("L")}L${bottom.join("L")}Z`} fill={s.color} />;
+            const top = smooth(points.map((_, i) => [x(i), y(stacks[i][k][1])] as const));
+            const bottom = smooth(points.map((_, i) => [x(i), y(stacks[i][k][0])] as const).reverse());
+            return <path key={s.id} d={`${top}L${bottom.slice(1)}Z`} fill={s.color} fillOpacity="0.92" />;
           })}
           {/* 1.5px surface gap between neighbouring bands. */}
           {n > 1 &&
             sectors.slice(0, -1).map((s, k) => (
-              <polyline
+              <path
                 key={s.id}
-                points={points.map((_, i) => `${x(i)},${y(stacks[i][k][1])}`).join(" ")}
+                d={smooth(points.map((_, i) => [x(i), y(stacks[i][k][1])] as const))}
                 fill="none"
                 stroke="var(--color-surface)"
-                strokeWidth="1.5"
+                strokeWidth="1.2"
               />
             ))}
 
@@ -223,7 +233,7 @@ function Chart({ points, sectors }: { points: RotationPoint[]; sectors: ChartSec
       {hp && (
         <div
           role="status"
-          className="pointer-events-none absolute top-6 z-10 w-[180px] rounded-md border border-border bg-background/95 p-2 text-xs shadow-lg"
+          className="pointer-events-none absolute top-6 z-10 w-[190px] rounded-xl border border-border-strong bg-[#1b1c23]/95 p-3 text-xs shadow-2xl shadow-black/50 backdrop-blur"
           style={{ left: tooltipLeft }}
         >
           <p className="mb-1 font-medium">
@@ -233,9 +243,9 @@ function Chart({ points, sectors }: { points: RotationPoint[]; sectors: ChartSec
           <ul className="space-y-0.5">
             {[...sectors].reverse().map((s) => (
               <li key={s.id} className="flex items-center gap-1.5">
-                <span aria-hidden className="size-2 rounded-sm" style={{ background: s.color }} />
+                <span aria-hidden className="size-2 rounded-full" style={{ background: s.color }} />
                 <span className="flex-1 text-muted">{s.name}</span>
-                <span className="tabular-nums">{pct(hp.shares[s.id])}</span>
+                <span className="num">{pct(hp.shares[s.id])}</span>
               </li>
             ))}
           </ul>
@@ -247,8 +257,8 @@ function Chart({ points, sectors }: { points: RotationPoint[]; sectors: ChartSec
 
 function ShareTable({ points, sectors }: { points: RotationPoint[]; sectors: ChartSector[] }) {
   return (
-    <div className="max-h-[260px] overflow-auto rounded-md border border-border">
-      <table className="w-full text-xs tabular-nums">
+    <div className="relative max-h-[260px] overflow-auto rounded-xl border border-border">
+      <table className="num w-full text-xs">
         <caption className="sr-only">Share of tracked volume by sector and day</caption>
         <thead className="sticky top-0 bg-surface-2 text-muted">
           <tr>

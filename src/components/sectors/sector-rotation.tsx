@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { after } from "next/server";
-import { Card } from "@/components/ui/card";
+import { Card, Skeleton, StateCard } from "@/components/ui/card";
 import { Change } from "@/components/ui/change";
 import { TokenAvatar } from "@/components/ui/token-avatar";
 import { isRateLimitError } from "@/lib/coingecko";
@@ -47,14 +47,14 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
     const rateLimited = isRateLimitError(err);
     if (!rateLimited) console.error("[sectors]", err);
     return (
-      <div role="alert" className="rounded-lg border border-border bg-surface p-6 text-sm">
-        <p className="font-medium">{rateLimited ? "Rate limited by data provider" : "Couldn't load sectors"}</p>
-        <p className="mt-1 text-muted">
-          {rateLimited
+      <StateCard
+        title={rateLimited ? "Rate limited by data provider" : "Couldn't load sectors"}
+        message={
+          rateLimited
             ? `Too many requests to CoinGecko. Retrying automatically in ~${err.retryAfter}s.`
-            : "The data provider didn't respond. This page retries automatically."}
-        </p>
-      </div>
+            : "The data provider didn't respond. This page retries automatically."
+        }
+      />
     );
   }
   const history = await historyPromise;
@@ -78,13 +78,13 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
   const firstLive = points.find((p) => !p.estimated);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Card
-        title="Rotation: share of volume"
-        action={<span className="text-xs text-muted">{points.length > 1 ? `${points.length} days` : "Today"}</span>}
+        title="Rotation · share of volume"
+        action={<span className="num text-xs text-subtle">{points.length > 1 ? `${points.length} days` : "Today"}</span>}
       >
         <RotationChart points={points} sectors={SECTORS.map(({ id, name, color }) => ({ id, name, color }))} />
-        <div className="mt-3 space-y-1 text-xs text-muted">
+        <div className="mt-4 space-y-1 border-t border-border pt-4 text-xs leading-relaxed text-subtle">
           {history.status !== "ok" && <p role="note">{HISTORY_NOTICE[history.status]}</p>}
           {history.status === "ok" && points.length === 1 && (
             <p>History starts today: a snapshot is saved every day, so this chart fills in over time.</p>
@@ -101,12 +101,19 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
         </div>
       </Card>
 
-      <p className="text-xs text-muted">
-        {formatUsdCompact(overview.totalVolume24hUsd)} DEX volume in the last 24h across tracked sector tokens.
-        Changes are market-cap weighted; share Δ is vs 7 days ago.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-1">
+        <div>
+          <p className="label-caps">Tracked volume · 24h</p>
+          <p className="num mt-1 text-[30px] leading-tight font-light tracking-tight">
+            {formatUsdCompact(overview.totalVolume24hUsd)}
+          </p>
+        </div>
+        <p className="max-w-md text-xs text-subtle sm:text-right">
+          DEX volume across tracked sector tokens. Changes are market-cap weighted; share Δ is vs 7 days ago.
+        </p>
+      </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {[...overview.sectors]
           .sort((a, b) => b.volume24hUsd - a.volume24hUsd)
           .map((s) => (
@@ -119,26 +126,30 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
 
 function SectorCard({ sector: s, shareDelta }: { sector: SectorSummary; shareDelta: number | null }) {
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-surface" aria-labelledby={`sector-${s.id}`}>
-      <header className="border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span aria-hidden className="size-2.5 rounded-sm" style={{ background: s.color }} />
-          <h2 id={`sector-${s.id}`} className="text-sm font-medium">
+    <section className="card min-w-0 overflow-hidden" aria-labelledby={`sector-${s.id}`}>
+      <header className="px-5 pt-5 pb-4">
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden className="size-2.5 rounded-full" style={{ background: s.color, boxShadow: `0 0 0 4px ${s.color}26` }} />
+          <h2 id={`sector-${s.id}`} className="text-[15px] font-medium tracking-tight">
             {s.name}
           </h2>
-          <span className="ml-auto text-xs text-muted">{s.tokenCount.toLocaleString("en-US")} tokens</span>
+          <span className="num ml-auto text-xs text-subtle">{s.tokenCount.toLocaleString("en-US")} tokens</span>
         </div>
-        <dl className="mt-3 grid grid-cols-4 gap-2 text-xs">
+        <div className="mt-4 flex items-baseline gap-2">
+          <span className="num text-[28px] leading-none font-light tracking-tight">{s.sharePct.toFixed(1)}%</span>
+          <span className="text-xs text-muted">of volume</span>
+          {shareDelta !== null && (
+            <span className={`num ml-auto text-xs ${shareDelta > 0 ? "text-up" : shareDelta < 0 ? "text-down" : "text-muted"}`}>
+              {shareDelta > 0 ? "+" : ""}
+              {shareDelta.toFixed(1)}pp 7d
+            </span>
+          )}
+        </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden>
+          <div className="h-full rounded-full" style={{ width: `${Math.min(s.sharePct, 100)}%`, background: s.color }} />
+        </div>
+        <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
           <Stat label="Volume 24h">{formatUsdCompact(s.volume24hUsd)}</Stat>
-          <Stat label="Share">
-            {s.sharePct.toFixed(1)}%
-            {shareDelta !== null && (
-              <span className={`ml-1 ${shareDelta > 0 ? "text-up" : shareDelta < 0 ? "text-down" : "text-muted"}`}>
-                {shareDelta > 0 ? "+" : ""}
-                {shareDelta.toFixed(1)}pp
-              </span>
-            )}
-          </Stat>
           <Stat label="24h">
             <Change value={s.change24hPct} />
           </Stat>
@@ -146,28 +157,25 @@ function SectorCard({ sector: s, shareDelta }: { sector: SectorSummary; shareDel
             <Change value={s.change7dPct} />
           </Stat>
         </dl>
-        <div className="mt-3 h-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-          <div className="h-full rounded-full" style={{ width: `${Math.min(s.sharePct, 100)}%`, background: s.color }} />
-        </div>
       </header>
       {s.topTokens.length === 0 ? (
-        <p className="px-4 py-3 text-xs text-muted">No traded tokens right now.</p>
+        <p className="border-t border-border px-5 py-4 text-xs text-muted">No traded tokens right now.</p>
       ) : (
-        <ol className="divide-y divide-border">
+        <ol className="divide-y divide-border border-t border-border">
           {s.topTokens.map((t, i) => (
             <li key={t.address}>
               <Link
                 href={`/token/${t.address}`}
-                className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-surface-2 focus-visible:bg-surface-2"
+                className="flex items-center gap-2.5 px-5 py-2.5 text-sm transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.04]"
               >
-                <span className="w-3 text-xs text-subtle tabular-nums">{i + 1}</span>
-                <TokenAvatar src={t.imageUrl} symbol={t.symbol} size={20} />
+                <span className="num w-3 text-xs text-subtle">{i + 1}</span>
+                <TokenAvatar src={t.imageUrl} symbol={t.symbol} size={26} />
                 <span className="min-w-0 flex-1 truncate">
                   <span className="font-medium">{t.symbol}</span>
                   <span className="ml-1.5 text-xs text-muted">{t.name}</span>
                 </span>
-                <span className="text-xs tabular-nums text-muted">{formatUsdCompact(t.volume24hUsd)}</span>
-                <Change value={t.change24hPct} className="w-16 text-right text-xs tabular-nums" />
+                <span className="num text-xs text-muted">{formatUsdCompact(t.volume24hUsd)}</span>
+                <Change value={t.change24hPct} className="w-16 text-right text-xs" />
               </Link>
             </li>
           ))}
@@ -180,19 +188,37 @@ function SectorCard({ sector: s, shareDelta }: { sector: SectorSummary; shareDel
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-muted">{label}</dt>
-      <dd className="mt-0.5 truncate font-medium tabular-nums">{children}</dd>
+      <dt className="text-subtle">{label}</dt>
+      <dd className="num mt-1 truncate text-[13px]">{children}</dd>
     </div>
   );
 }
 
 export function SectorRotationSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading sectors">
-      <div className="h-[340px] animate-pulse rounded-lg border border-border bg-surface" />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="space-y-5" aria-busy="true" aria-label="Loading sectors">
+      <div className="card p-6">
+        <Skeleton className="h-3.5 w-48" />
+        <div className="mt-6 flex gap-4">
+          {SECTORS.map((s) => (
+            <Skeleton key={s.id} className="h-3 w-20" />
+          ))}
+        </div>
+        <Skeleton className="mt-5 h-[230px] w-full rounded-xl opacity-70" />
+      </div>
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {SECTORS.map((s) => (
-          <div key={s.id} className="h-[300px] animate-pulse rounded-lg border border-border bg-surface" />
+          <div key={s.id} className="card space-y-4 p-5">
+            <Skeleton className="h-3.5 w-32" />
+            <Skeleton className="h-7 w-24" />
+            <Skeleton className="h-1.5 w-full" />
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="flex items-center gap-2.5">
+                <Skeleton className="size-6 rounded-full" />
+                <Skeleton className="h-3 flex-1" />
+              </div>
+            ))}
+          </div>
         ))}
       </div>
     </div>
