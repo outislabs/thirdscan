@@ -11,13 +11,10 @@ export default function SectorsPage() {
   return (
     <div className="space-y-4">
       <AutoRefresh seconds={300} />
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Sector Rotation</h1>
-        <p className="text-sm text-muted">
-          Where trading volume is moving on {network.label}: tokenized stocks, RWA, DePIN, AI, memes and DeFi. Each
-          token counts once, in the first sector listed; volume is {network.label} DEX volume.
-        </p>
-      </div>
+      <p className="max-w-3xl text-sm text-muted">
+        Tokenized stocks, RWA, DePIN, AI, memes and DeFi. Each token counts once, in the first sector listed; volume is{" "}
+        {network.label} DEX volume.
+      </p>
       <Suspense fallback={<SectorRotationSkeleton />}>
         <SectorRotation network={DEFAULT_NETWORK} />
       </Suspense>

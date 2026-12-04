@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { SearchIcon } from "@/components/icons";
 import type { TokenSearchResult } from "@/lib/coingecko/normalize";
 import { shortAddress } from "@/lib/format";
 import { DEFAULT_NETWORK, isValidAddress } from "@/lib/networks";
@@ -19,10 +20,20 @@ type State =
  * Nav search: paste a Solana contract address to jump straight to its page,
  * or type a name/symbol to pick from suggestions (via /api/search).
  */
-export function TokenSearch({ className = "" }: { className?: string }) {
+export function TokenSearch({
+  className = "",
+  shortcut = false,
+  autoFocus = false,
+}: {
+  className?: string;
+  /** Focus this box on "/" or ⌘K / Ctrl+K (one instance per page). */
+  shortcut?: boolean;
+  autoFocus?: boolean;
+}) {
   const router = useRouter();
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -45,6 +56,21 @@ export function TokenSearch({ className = "" }: { className?: string }) {
       abortRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!shortcut) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = el?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el?.tagName ?? "");
+      if ((e.key === "/" && !typing) || (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey))) {
+        e.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [shortcut]);
 
   function go(address: string) {
     setOpen(false);
@@ -97,6 +123,7 @@ export function TokenSearch({ className = "" }: { className?: string }) {
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Escape") {
       setOpen(false);
+      if (!query) inputRef.current?.blur();
       return;
     }
     if (!results.length) return;
@@ -116,11 +143,14 @@ export function TokenSearch({ className = "" }: { className?: string }) {
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>
-      <form role="search" onSubmit={onSubmit}>
+      <form role="search" onSubmit={onSubmit} className="relative">
+        <SearchIcon size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle" />
         <label htmlFor={`${listId}-input`} className="sr-only">
           Search tokens by name, symbol or contract address
         </label>
         <input
+          ref={inputRef}
+          autoFocus={autoFocus}
           id={`${listId}-input`}
           type="search"
           value={query}
@@ -135,19 +165,24 @@ export function TokenSearch({ className = "" }: { className?: string }) {
           aria-controls={`${listId}-list`}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-opt-${active}` : undefined}
-          className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm placeholder:text-subtle focus:border-accent focus:outline-none"
+          className={`h-10 w-full rounded-xl border border-border bg-surface pl-10 text-sm placeholder:text-subtle transition-colors focus:border-accent/60 focus:bg-surface-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden ${shortcut ? "pr-12" : "pr-3"}`}
         />
+        {shortcut && !query && (
+          <span className="kbd pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" aria-hidden>
+            /
+          </span>
+        )}
       </form>
 
       {showPanel && (
-        <div className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-border bg-surface shadow-lg shadow-black/40">
+        <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-border-strong bg-surface p-1.5 shadow-2xl shadow-black/50">
           {isAddress ? (
             <button
               type="button"
               onClick={() => go(q)}
-              className="block w-full px-3 py-2.5 text-left text-sm hover:bg-surface-2"
+              className="block w-full rounded-xl px-3 py-2.5 text-left text-sm hover:bg-surface-2"
             >
-              Go to token <span className="font-mono text-muted">{shortAddress(q)}</span>
+              Go to token <span className="num text-muted">{shortAddress(q)}</span>
             </button>
           ) : state.kind === "loading" ? (
             <p className="px-3 py-2.5 text-sm text-muted">Searching…</p>
@@ -168,19 +203,19 @@ export function TokenSearch({ className = "" }: { className?: string }) {
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => go(r.address)}
                   onMouseEnter={() => setActive(i)}
-                  className={`flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm ${i === active ? "bg-surface-2" : ""}`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm ${i === active ? "bg-surface-2" : ""}`}
                 >
                   {r.imageUrl?.startsWith("http") ? (
                     // eslint-disable-next-line @next/next/no-img-element -- arbitrary token image hosts
-                    <img src={r.imageUrl} alt="" width={20} height={20} className="size-5 shrink-0 rounded-full bg-surface-2" />
+                    <img src={r.imageUrl} alt="" width={24} height={24} className="size-6 shrink-0 rounded-full bg-surface-2" />
                   ) : (
-                    <span aria-hidden className="size-5 shrink-0 rounded-full bg-surface-2" />
+                    <span aria-hidden className="size-6 shrink-0 rounded-full bg-surface-2" />
                   )}
                   <span className="min-w-0 flex-1 truncate">
                     <span className="font-medium">{r.symbol}</span>{" "}
                     <span className="text-muted">{r.name}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-xs text-subtle">{shortAddress(r.address, 4)}</span>
+                  <span className="num shrink-0 text-xs text-subtle">{shortAddress(r.address, 4)}</span>
                 </li>
               ))}
             </ul>

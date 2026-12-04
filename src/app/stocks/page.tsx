@@ -12,13 +12,10 @@ export default function StocksPage() {
   return (
     <div className="space-y-4">
       <AutoRefresh seconds={60} />
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Tokenized Stocks Radar</h1>
-        <p className="text-sm text-muted">
-          Tokenized stocks and ETFs on {network.label} (xStocks, Ondo, Backpack, Securitize) versus the real stock
-          price. Token prices from {network.label} DEXs; stock prices from Finnhub.
-        </p>
-      </div>
+      <p className="max-w-3xl text-sm text-muted">
+        xStocks, Ondo, Backpack and Securitize tokens on {network.label}. Token prices come from {network.label} DEXs,
+        stock prices from Finnhub.
+      </p>
       <Suspense fallback={<RadarSkeleton />}>
         <StockRadar network={DEFAULT_NETWORK} />
       </Suspense>

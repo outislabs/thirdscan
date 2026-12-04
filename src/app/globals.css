@@ -1,21 +1,36 @@
 @import "tailwindcss";
 
-/* Thirdscan is dark-only. Colors are theme tokens so utilities like
-   bg-surface / text-muted / text-up work everywhere. */
+/* Thirdscan design tokens. Dark-only. Colours are theme tokens so utilities
+   like bg-surface / text-muted / text-up / border-border work everywhere. */
 @theme inline {
-  --color-background: #07090d;
-  --color-surface: #0e1218;
-  --color-surface-2: #151a22;
-  --color-border: #1f2630;
-  --color-foreground: #e6e9ee;
-  --color-muted: #8b95a5;
-  --color-subtle: #5c6675;
-  --color-accent: #8b7cf6;
-  --color-up: #2fd17a;
-  --color-down: #f2545b;
+  /* Surfaces: soft charcoal base, cards one step lighter. */
+  --color-background: #0f1014;
+  --color-sidebar: #121318;
+  --color-surface: #17181e;
+  --color-surface-2: #1e2028;
+  --color-surface-3: #262833;
+  --color-border: #ffffff0f;
+  --color-border-strong: #ffffff1a;
+
+  /* Text hierarchy. */
+  --color-foreground: #eceef3;
+  --color-muted: #9399a8;
+  --color-subtle: #646a78;
+
+  /* Accent: periwinkle. Up/down only for change and pass/fail; amber for warnings. */
+  --color-accent: #8fa2ff;
+  --color-accent-strong: #7083f5;
+  --color-accent-soft: #8fa2ff1f;
+  --color-up: #3ddc84;
+  --color-down: #ff5d6c;
   --color-warn: #f5b84a;
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --radius-card: 20px;
+  --radius-panel: 14px;
+  --radius-control: 12px;
 }
 
 :root {
@@ -30,4 +45,112 @@ body {
 
 ::selection {
   background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+@layer components {
+  /* Card: 1px hairline, large radius, very subtle top-to-bottom gradient. */
+  .card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: linear-gradient(180deg, #1a1b22 0%, #15161c 100%);
+  }
+
+  /* AI card: tinted with the accent. */
+  .card-accent {
+    border: 1px solid color-mix(in srgb, var(--color-accent) 28%, transparent);
+    border-radius: var(--radius-card);
+    background:
+      radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--color-accent) 20%, transparent) 0%, transparent 60%),
+      linear-gradient(180deg, #1c1e29 0%, #16171e 100%);
+  }
+
+  /* Inner panel inside a card. */
+  .panel {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+    background: color-mix(in srgb, var(--color-surface-2) 70%, transparent);
+  }
+
+  /* Small-caps section label. */
+  .label-caps {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-subtle);
+  }
+
+  /* Numbers: Geist Mono with tabular figures. */
+  .num {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* Segmented control (time ranges, filters, view switches). */
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--color-background) 60%, transparent);
+  }
+  .seg > button,
+  .seg > a {
+    border-radius: 9px;
+    padding: 5px 11px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-muted);
+    transition: color 150ms, background-color 150ms;
+  }
+  .seg > button:hover,
+  .seg > a:hover {
+    color: var(--color-foreground);
+  }
+  .seg > [aria-pressed="true"],
+  .seg > [aria-selected="true"],
+  .seg > [aria-current="page"] {
+    background: var(--color-surface-3);
+    color: var(--color-foreground);
+    box-shadow: inset 0 1px 0 #ffffff0d;
+  }
+
+  /* Skeleton shimmer. */
+  .skeleton {
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--color-surface-2) 0%, var(--color-surface-3) 50%, var(--color-surface-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+
+  .kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: var(--color-surface-2);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--color-muted);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }
