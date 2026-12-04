@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { AskBar } from "@/components/pulse/ask-bar";
+import { MarketBriefCard, MarketBriefSkeleton } from "@/components/pulse/market-brief";
 import {
   KpiTiles,
   KpiTilesSkeleton,
@@ -14,8 +15,9 @@ import {
 
 /**
  * Pulse: what's moving on Solana and why. Everything on this page comes from
- * the signal runs stored in Supabase (no CoinGecko calls per view). The feed
- * polls on its own; the rest refreshes every minute.
+ * the signal runs stored in Supabase (no CoinGecko calls per view), plus a
+ * Claude-written market brief cached for 30 minutes. The feed polls on its
+ * own; the rest refreshes every minute.
  */
 export default function PulsePage() {
   return (
@@ -27,6 +29,9 @@ export default function PulsePage() {
       </Suspense>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
+          <Suspense fallback={<MarketBriefSkeleton />}>
+            <MarketBriefCard />
+          </Suspense>
           <Suspense fallback={<SignalsFeedSkeleton />}>
             <SignalsFeed />
           </Suspense>
