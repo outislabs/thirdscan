@@ -137,7 +137,7 @@ The home page (`/`) is a summary of what's happening on Solana now. Everything o
 - **KPI tiles.** Tracked DEX volume (sector overview), signals in the last 24 h (how many are high priority), real new pools in the last hour (the new-pool filter above), and the average safety score of the top 15 trending tokens.
 - **Live signals.** The newest 20 signals with All / Tokens / Stocks / Risk filters (kept in the URL as `?feed=risk`). Polls `/api/signals` every 30 s while the tab is visible; new rows fade in.
 - **Right column.** Sector heatmap (tiles sized by share of volume, tinted by change vs the day-old snapshot), the biggest off-hours stock moves, and the three trending tokens with the lowest safety score.
-- **States.** Each section has its own loading skeleton. If Supabase isn't set up or doesn't answer, the sections show what's missing and the page keeps retrying (it refreshes every 60 s).
+- **States.** Each section has its own loading skeleton. Page and feed reads give up after 4 s; the server then serves the last good copy it read (in memory, per server instance) and the feed header says "Delayed" with its age. Only with nothing cached, or if Supabase isn't set up, do the sections show an error, and the page keeps retrying (it refreshes every 60 s).
 
 ## Tokenized Stocks Radar
 

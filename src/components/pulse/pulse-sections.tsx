@@ -128,7 +128,7 @@ export function KpiTilesSkeleton() {
 
 export async function SignalsFeed() {
   return withPulse(
-    ({ signals, now }) => <LiveSignals initial={signals} now={now} />,
+    ({ signals, now, staleSince }) => <LiveSignals initial={signals} now={now} staleSince={staleSince} />,
     (title, message) => <StateCard title={title} message={message} />,
   );
 }

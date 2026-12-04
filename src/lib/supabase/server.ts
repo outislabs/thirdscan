@@ -45,12 +45,14 @@ export interface RestOptions {
   /** Seconds to keep a GET in the Next.js data cache (0 = no cache). */
   revalidate?: number;
   tags?: string[];
+  /** Give up after this long (default 8s). Page reads use less so a slow database can't stall a render. */
+  timeoutMs?: number;
 }
 
 /** Call `/rest/v1/{path}` and return parsed JSON (or null for empty bodies). */
 export async function supabaseRest<T>(path: string, opts: RestOptions = {}): Promise<T> {
   const { url, key } = config();
-  const { method = "GET", body, prefer, revalidate = 0, tags } = opts;
+  const { method = "GET", body, prefer, revalidate = 0, tags, timeoutMs = 8_000 } = opts;
   const res = await fetch(`${url}/rest/v1/${path}`, {
     method,
     headers: {
@@ -63,7 +65,7 @@ export async function supabaseRest<T>(path: string, opts: RestOptions = {}): Pro
     ...(method === "GET" && revalidate > 0
       ? { next: { revalidate, tags } }
       : { cache: "no-store" as const }),
-    signal: AbortSignal.timeout(8_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text();
   if (!res.ok) {

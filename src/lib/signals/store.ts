@@ -102,16 +102,21 @@ export interface ListOptions {
   /** Only signals detected before this ISO time (pagination). */
   before?: string;
   limit?: number;
+  timeoutMs?: number;
 }
 
+/** Timeout for reads that a page or the feed API waits on. */
+export const READ_TIMEOUT_MS = 4_000;
+
 /** Newest first. */
-export async function listSignals({ category, before, limit = 50 }: ListOptions = {}): Promise<Signal[]> {
+export async function listSignals({ category, before, limit = 50, timeoutMs }: ListOptions = {}): Promise<Signal[]> {
   const filters = [
     category ? `category=eq.${category}` : null,
     before ? `detected_at=lt.${enc(before)}` : null,
   ].filter(Boolean);
   const rows = await supabaseRest<SignalRow[]>(
     `signals?select=${SIGNAL_COLUMNS}&${filters.map((f) => `${f}&`).join("")}order=detected_at.desc,key.asc&limit=${Math.min(Math.max(limit, 1), 200)}`,
+    { timeoutMs },
   );
   return rows.map(fromRow);
 }
@@ -124,9 +129,10 @@ export interface SignalCounts {
 }
 
 /** Signals detected since `since` (epoch ms), by severity. */
-export async function countSignalsSince(since: number): Promise<SignalCounts> {
+export async function countSignalsSince(since: number, { timeoutMs }: { timeoutMs?: number } = {}): Promise<SignalCounts> {
   const rows = await supabaseRest<{ severity: Signal["severity"] }[]>(
     `signals?select=severity&detected_at=gte.${iso(since)}&limit=20000`,
+    { timeoutMs },
   );
   const counts: SignalCounts = { total: rows.length, high: 0, medium: 0, low: 0 };
   for (const r of rows) counts[r.severity]++;
@@ -186,8 +192,8 @@ interface RunRow {
 
 const EMPTY_RUN: RunInfo<never> = { finishedAt: null, status: null, stats: null };
 
-export async function readRuns(): Promise<SignalRuns> {
-  const rows = await supabaseRest<RunRow[]>("signal_runs?select=group_name,started_at,finished_at,status,stats");
+export async function readRuns({ timeoutMs }: { timeoutMs?: number } = {}): Promise<SignalRuns> {
+  const rows = await supabaseRest<RunRow[]>("signal_runs?select=group_name,started_at,finished_at,status,stats", { timeoutMs });
   const runs = { fast: EMPTY_RUN, slow: EMPTY_RUN, sectors: EMPTY_RUN, budget: EMPTY_RUN } as SignalRuns;
   for (const r of rows) {
     const stats = r.stats && Object.keys(r.stats).length > 0 ? r.stats : null;

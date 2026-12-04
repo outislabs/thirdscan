@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SignalRow } from "@/components/signals/signal-row";
+import { formatAge } from "@/lib/format";
 import type { Signal, SignalCategory } from "@/lib/signals/types";
 
 const FILTERS: { id: "all" | Exclude<SignalCategory, "market">; label: string }[] = [
@@ -22,9 +23,10 @@ const isFilter = (v: string | null): v is FilterId => FILTERS.some((f) => f.id =
  * Live signal feed. Starts from the server-rendered newest signals, then polls
  * /api/signals every 30s while the tab is visible (that request also nudges
  * detection if the cron job is late). New rows fade in. The filter is kept in
- * the URL (?feed=risk) so it can be linked.
+ * the URL (?feed=risk) so it can be linked. If storage is slow, the server
+ * sends its last good copy and the header says how old it is.
  */
-export function LiveSignals({ initial, now: serverNow }: { initial: Signal[]; now: number }) {
+export function LiveSignals({ initial, now: serverNow, staleSince: initialStale = null }: { initial: Signal[]; now: number; staleSince?: number | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const urlFilter = params.get("feed");
@@ -34,6 +36,7 @@ export function LiveSignals({ initial, now: serverNow }: { initial: Signal[]; no
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [now, setNow] = useState(serverNow);
+  const [staleSince, setStaleSince] = useState<number | null>(initialStale);
   const known = useRef(new Set(initial.map((s) => s.key)));
 
   const load = useCallback(async (f: FilterId, signal?: AbortSignal) => {
@@ -41,7 +44,8 @@ export function LiveSignals({ initial, now: serverNow }: { initial: Signal[]; no
     try {
       const res = await fetch(`/api/signals?category=${f}&limit=${LIMIT}`, { signal, cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
-      const body = (await res.json()) as { signals: Signal[] };
+      const body = (await res.json()) as { signals: Signal[]; stale: string | null };
+      setStaleSince(body.stale ? Date.parse(body.stale) : null);
       const added = body.signals.filter((s) => !known.current.has(s.key)).map((s) => s.key);
       body.signals.forEach((s) => known.current.add(s.key));
       setFresh(new Set(added));
@@ -92,9 +96,9 @@ export function LiveSignals({ initial, now: serverNow }: { initial: Signal[]; no
           <span className="inline-flex items-center gap-1.5 text-xs text-muted" title="Refreshes every 30 seconds">
             <span
               aria-hidden
-              className={`size-1.5 rounded-full ${status === "error" ? "bg-warn" : "bg-up shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-up)_18%,transparent)]"}`}
+              className={`size-1.5 rounded-full ${status === "error" || staleSince !== null ? "bg-warn" : "bg-up shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-up)_18%,transparent)]"}`}
             />
-            {status === "error" ? "Reconnecting" : "Live"}
+            {status === "error" ? "Reconnecting" : staleSince !== null ? `Delayed · as of ${formatAge(new Date(staleSince).toISOString(), now)} ago` : "Live"}
           </span>
         </div>
         <div className="seg" role="group" aria-label="Filter signals">

@@ -1,20 +1,25 @@
 import { after, type NextRequest } from "next/server";
 import { errorResponse, intParam } from "@/lib/api";
 import { runDueSignalsOnView } from "@/lib/signals/runner";
-import { listSignals } from "@/lib/signals/store";
-import type { SignalCategory } from "@/lib/signals/types";
+import { lastGoodCache } from "@/lib/last-good";
+import { listSignals, READ_TIMEOUT_MS } from "@/lib/signals/store";
+import type { Signal, SignalCategory } from "@/lib/signals/types";
 import { isMissingTable, SupabaseNotConfiguredError } from "@/lib/supabase/server";
 
 export const maxDuration = 300;
 
 const CATEGORIES: SignalCategory[] = ["tokens", "stocks", "risk", "market"];
 
+/** Last good first page per filter, served (with `stale`) if Supabase doesn't answer in 4s. */
+const lastGood = lastGoodCache<Signal[]>();
+
 /**
  * GET /api/signals?category=tokens&before=<ISO>&limit=50
  *
  * Newest signals first. `before` pages back through history. Viewing the feed
  * also nudges detection if a group is overdue (fallback for the cron job);
- * that runs after the response.
+ * that runs after the response. If Supabase is slow, the first page falls
+ * back to the last good copy with `stale` set to when it was read.
  */
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
@@ -32,9 +37,18 @@ export async function GET(req: NextRequest) {
 
     after(runDueSignalsOnView);
 
-    const signals = await listSignals({ category, before, limit });
+    const load = () => listSignals({ category, before, limit, timeoutMs: READ_TIMEOUT_MS });
+    const { value: signals, staleSince } = before
+      ? { value: await load(), staleSince: null }
+      : await lastGood(`${category ?? "all"}:${limit}`, load, {
+          canFallBack: (err) => !(err instanceof SupabaseNotConfiguredError || isMissingTable(err)),
+        });
     return Response.json(
-      { signals, nextBefore: signals.length === limit ? signals[signals.length - 1].detectedAt : null },
+      {
+        signals,
+        nextBefore: signals.length === limit ? signals[signals.length - 1].detectedAt : null,
+        stale: staleSince === null ? null : new Date(staleSince).toISOString(),
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
