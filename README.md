@@ -129,6 +129,16 @@ The summary card uses **Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anth
 - **Failures.** If the key is missing, Claude is rate-limited or the call fails, the card shows "Summary unavailable right now". The rest of the page is unaffected.
 - **The key stays on the server.** `lib/ai` imports `server-only` and reads `ANTHROPIC_API_KEY` from the environment. The browser never talks to Anthropic.
 
+## Pulse
+
+The home page (`/`) is a summary of what's happening on Solana now. Everything on it comes from the latest signal runs, so opening it costs no CoinGecko calls.
+
+- **Ask Thirdscan.** For now this is token search by name, symbol or address. The example prompts open the page that answers each one today.
+- **KPI tiles.** Tracked DEX volume (sector overview), signals in the last 24 h (how many are high priority), real new pools in the last hour (the new-pool filter above), and the average safety score of the top 15 trending tokens.
+- **Live signals.** The newest 20 signals with All / Tokens / Stocks / Risk filters (kept in the URL as `?feed=risk`). Polls `/api/signals` every 30 s while the tab is visible; new rows fade in.
+- **Right column.** Sector heatmap (tiles sized by share of volume, tinted by change vs the day-old snapshot), the biggest off-hours stock moves, and the three trending tokens with the lowest safety score.
+- **States.** Each section has its own loading skeleton. If Supabase isn't set up or doesn't answer, the sections show what's missing and the page keeps retrying (it refreshes every 60 s).
+
 ## Tokenized Stocks Radar
 
 `/stocks` compares tokenized stocks and ETFs on Solana with the real stock price.
@@ -206,7 +216,7 @@ The detectors run in three groups, each on its own schedule:
 That is about 7.5K calls a day, or ~45% of the Analyst plan's 500K a month, before page traffic.
 
 - **Locking.** Each group takes a lock in `signal_runs` with one conditional update (free or expired, and due), so overlapping triggers run it once. A run that dies releases its lock after 5 minutes.
-- **Fallback.** Opening the signal feed checks whether a group is overdue and, if so, runs it after the response. If the cron job stops, signals still update while people are looking.
+- **Fallback.** Opening the signal feed checks whether a group is overdue and, if so, runs it after the response. If the cron job stops, signals still update while people are looking. This only happens in production builds, so `npm run dev` never writes to the shared database.
 - **Budget guard.** Once an hour the runner reads the month's usage from `/key` (1 call). If the pace projects above 80% of the monthly budget, the fast group slows to every 15 minutes; above 90%, to every 20.
 - **Failures.** A failed group records its error in `signal_runs`, keeps its last stats and is retried on the next tick. One group failing doesn't stop the others.
 - **Manual run.** `curl -H "Authorization: Bearer $CRON_SECRET" "https://<your-app>/api/cron/signals?wait=1"` runs the due groups and returns a report.

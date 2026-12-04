@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { SearchIcon } from "@/components/icons";
+import { SearchIcon, SparkleIcon } from "@/components/icons";
 import type { TokenSearchResult } from "@/lib/coingecko/normalize";
 import { shortAddress } from "@/lib/format";
 import { DEFAULT_NETWORK, isValidAddress } from "@/lib/networks";
@@ -24,12 +24,18 @@ export function TokenSearch({
   className = "",
   shortcut = false,
   autoFocus = false,
+  variant = "nav",
+  placeholder = "Search token or paste address",
 }: {
   className?: string;
   /** Focus this box on "/" or ⌘K / Ctrl+K (one instance per page). */
   shortcut?: boolean;
   autoFocus?: boolean;
+  /** "hero": the large Ask Thirdscan bar on Pulse. */
+  variant?: "nav" | "hero";
+  placeholder?: string;
 }) {
+  const hero = variant === "hero";
   const router = useRouter();
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -144,7 +150,11 @@ export function TokenSearch({
   return (
     <div ref={rootRef} className={`relative ${className}`}>
       <form role="search" onSubmit={onSubmit} className="relative">
-        <SearchIcon size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle" />
+        {hero ? (
+          <SparkleIcon size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-accent" />
+        ) : (
+          <SearchIcon size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle" />
+        )}
         <label htmlFor={`${listId}-input`} className="sr-only">
           Search tokens by name, symbol or contract address
         </label>
@@ -157,7 +167,7 @@ export function TokenSearch({
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search token or paste address"
+          placeholder={placeholder}
           autoComplete="off"
           spellCheck={false}
           role="combobox"
@@ -165,11 +175,15 @@ export function TokenSearch({
           aria-controls={`${listId}-list`}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-opt-${active}` : undefined}
-          className={`h-10 w-full rounded-xl border border-border bg-surface pl-10 text-sm placeholder:text-subtle transition-colors focus:border-accent/60 focus:bg-surface-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden ${shortcut ? "pr-12" : "pr-3"}`}
+          className={`w-full border border-border placeholder:text-subtle transition-colors focus:border-accent/60 focus:bg-surface-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden ${
+            hero
+              ? "h-13 rounded-2xl bg-background/70 pl-12 text-[15px] placeholder:truncate"
+              : "h-10 rounded-xl bg-surface pl-10 text-sm"
+          } ${shortcut ? (hero ? "pr-16" : "pr-12") : "pr-3"}`}
         />
         {shortcut && !query && (
-          <span className="kbd pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" aria-hidden>
-            /
+          <span className={`kbd pointer-events-none absolute top-1/2 -translate-y-1/2 ${hero ? "right-4 hidden sm:inline-grid" : "right-3"}`} aria-hidden>
+            {hero ? "⌘K" : "/"}
           </span>
         )}
       </form>

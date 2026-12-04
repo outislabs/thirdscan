@@ -1,17 +1,48 @@
 import { Suspense } from "react";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { TrendingPools } from "@/components/tokens/trending-pools";
-import { TrendingPoolsSkeleton } from "@/components/tokens/trending-pools-table";
-import { TTL } from "@/lib/coingecko";
-import { DEFAULT_NETWORK } from "@/lib/networks";
+import { AskBar } from "@/components/pulse/ask-bar";
+import {
+  KpiTiles,
+  KpiTilesSkeleton,
+  SafetyWatch,
+  SectorHeatmap,
+  SideCardSkeleton,
+  SignalsFeed,
+  SignalsFeedSkeleton,
+  StocksOffHours,
+} from "@/components/pulse/pulse-sections";
 
-export default function Home() {
+/**
+ * Pulse: what's moving on Solana and why. Everything on this page comes from
+ * the signal runs stored in Supabase (no CoinGecko calls per view). The feed
+ * polls on its own; the rest refreshes every minute.
+ */
+export default function PulsePage() {
   return (
     <div className="space-y-4">
-      <AutoRefresh seconds={TTL.onchain} />
-      <Suspense fallback={<TrendingPoolsSkeleton />}>
-        <TrendingPools network={DEFAULT_NETWORK} />
+      <AutoRefresh seconds={60} />
+      <AskBar />
+      <Suspense fallback={<KpiTilesSkeleton />}>
+        <KpiTiles />
       </Suspense>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-4">
+          <Suspense fallback={<SignalsFeedSkeleton />}>
+            <SignalsFeed />
+          </Suspense>
+        </div>
+        <div className="min-w-0 space-y-4">
+          <Suspense fallback={<SideCardSkeleton title="Sector heatmap" rows={3} />}>
+            <SectorHeatmap />
+          </Suspense>
+          <Suspense fallback={<SideCardSkeleton title="Stocks off-hours" />}>
+            <StocksOffHours />
+          </Suspense>
+          <Suspense fallback={<SideCardSkeleton title="Safety watch" rows={3} />}>
+            <SafetyWatch />
+          </Suspense>
+        </div>
+      </div>
     </div>
   );
 }

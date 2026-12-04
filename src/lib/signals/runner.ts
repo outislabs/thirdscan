@@ -425,8 +425,13 @@ export async function runDueSignals(trigger: RunReport["trigger"], network: Netw
 /** Per-instance throttle for the view trigger: a feed poll checks at most once a minute. */
 let lastViewCheck = 0;
 
-/** Fallback trigger from page views. Never throws. */
+/**
+ * Fallback trigger from page views. Never throws. Production only: a local
+ * dev server usually shares the production database and shouldn't write to
+ * it from unreleased code (use the cron route with ?wait=1 to run on purpose).
+ */
 export async function runDueSignalsOnView(): Promise<void> {
+  if (process.env.NODE_ENV !== "production") return;
   const now = Date.now();
   if (now - lastViewCheck < MIN) return;
   lastViewCheck = now;

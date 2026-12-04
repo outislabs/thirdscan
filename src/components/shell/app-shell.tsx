@@ -15,6 +15,8 @@ import { SidebarContent } from "./sidebar";
 export function AppShell({ children, trendingRefreshSeconds }: { children: React.ReactNode; trendingRefreshSeconds: number }) {
   const pathname = usePathname();
   const { title, subtitle } = pageTitle(pathname, trendingRefreshSeconds);
+  // Pulse has its own search (the Ask Thirdscan bar), which takes the shortcut.
+  const pageHasSearch = pathname === "/";
   const [drawer, setDrawer] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
 
@@ -87,16 +89,18 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             </div>
 
             <div className="ml-auto flex items-center gap-2">
-              <TokenSearch shortcut className="hidden w-[340px] md:block xl:w-[380px]" />
-              <button
-                type="button"
-                aria-label="Search"
-                aria-expanded={mobileSearch}
-                onClick={() => setMobileSearch((v) => !v)}
-                className="grid size-10 place-items-center rounded-xl border border-border text-muted hover:text-foreground md:hidden"
-              >
-                <SearchIcon />
-              </button>
+              {!pageHasSearch && <TokenSearch shortcut className="hidden w-[340px] md:block xl:w-[380px]" />}
+              {!pageHasSearch && (
+                <button
+                  type="button"
+                  aria-label="Search"
+                  aria-expanded={mobileSearch}
+                  onClick={() => setMobileSearch((v) => !v)}
+                  className="grid size-10 place-items-center rounded-xl border border-border text-muted hover:text-foreground md:hidden"
+                >
+                  <SearchIcon />
+                </button>
+              )}
               {/* Names the network the data covers; not a connection status, so no live/green signal. */}
               <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm">
                 <span aria-hidden className="size-2 rounded-full bg-accent shadow-[0_0_0_3px_#8fa2ff26]" />
@@ -104,7 +108,7 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
               </span>
             </div>
           </div>
-          {mobileSearch && (
+          {mobileSearch && !pageHasSearch && (
             <div className="border-t border-border px-4 py-3 md:hidden">
               <TokenSearch autoFocus />
             </div>
