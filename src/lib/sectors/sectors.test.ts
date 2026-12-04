@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   assignSectors,
+  estimateSnapshots,
   buildSectorOverview,
   capWeightedChange,
   rotationSeries,
   shareChange,
   snapshotFromOverview,
+  topOwnedAddresses,
   type SectorId,
   type SectorMember,
   type SectorSnapshot,
@@ -107,5 +109,49 @@ describe("snapshots and rotation", () => {
     expect(shareChange(series, "memes")).toBe(15);
     expect(shareChange(series, "defi")).toBe(-15);
     expect(shareChange(series, "memes", 3)).toBeNull();
+  });
+});
+
+describe("estimateSnapshots", () => {
+  const ts = (day: string) => Date.parse(`${day}T00:00:00Z`) / 1000;
+  const c = (day: string, vol: number): [number, number, number, number, number, number] => [ts(day), 1, 1, 1, 1, vol];
+
+  it("sums candles per sector and stores day X under X+1, excluding today", () => {
+    const snaps = estimateSnapshots(
+      {
+        memes: [[c("2026-12-02", 30), c("2026-12-03", 10)], [c("2026-12-02", 10)]],
+        defi: [[c("2026-12-02", 60), c("2026-12-03", 30), c("2026-12-04", 999)]],
+      },
+      "2026-12-04",
+      30,
+      "2026-12-04T12:00:00Z",
+    );
+    // 12-02 candles -> snapshot 12-03; 12-03 candles would be 12-04 (today) and are left out.
+    expect(snaps.map((s) => s.day)).toEqual(["2026-12-03"]);
+    expect(snaps[0]).toMatchObject({ estimated: true, totalVolumeUsd: 100 });
+    expect(snaps[0].sectors.memes).toEqual({ volumeUsd: 40, sharePct: 40 });
+    expect(snaps[0].sectors.defi).toEqual({ volumeUsd: 60, sharePct: 60 });
+    expect(snaps[0].sectors.ai).toEqual({ volumeUsd: 0, sharePct: 0 });
+  });
+
+  it("keeps only the requested window", () => {
+    const snaps = estimateSnapshots(
+      { memes: [[c("2026-11-01", 5), c("2026-11-30", 5), c("2026-12-01", 5)]] },
+      "2026-12-04",
+      3,
+      "x",
+    );
+    expect(snaps.map((s) => s.day)).toEqual(["2026-12-01", "2026-12-02"]);
+  });
+
+  it("topOwnedAddresses ranks each sector's own tokens by volume", () => {
+    const m = (address: string) => ({ address, coinId: null, marketCapUsd: null, change24hPct: null, change7dPct: null });
+    const members = { stocks: [], rwa: [], depin: [], ai: [m("a"), m("b")], memes: [m("b"), m("c"), m("d"), m("e")], defi: [] };
+    const act = (v: number) => ({ symbol: "x", name: "x", imageUrl: null, volume24hUsd: v, liquidityUsd: null });
+    const activity = new Map([["a", act(1)], ["b", act(50)], ["c", act(5)], ["d", act(9)], ["e", act(0)]]);
+    const top = topOwnedAddresses(members, activity, 2);
+    expect(top.ai).toEqual(["b", "a"]);
+    expect(top.memes).toEqual(["d", "c"]);
+    expect(top.defi).toEqual([]);
   });
 });

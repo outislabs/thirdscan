@@ -97,11 +97,17 @@ export async function loadSectorMembers(network: NetworkId): Promise<Record<Sect
   return members;
 }
 
+export interface SectorData {
+  members: Record<SectorId, SectorMember[]>;
+  activity: Map<string, TokenActivity>;
+  overview: SectorOverview;
+}
+
 /**
- * Today's sector overview: members, then Solana DEX volume for every member
+ * Today's sector data: members, then Solana DEX volume for every member
  * (stock tokens reuse the radar's cached screen; the rest are cached 30 min).
  */
-export async function loadSectorOverview(network: NetworkId): Promise<SectorOverview> {
+export async function loadSectorData(network: NetworkId): Promise<SectorData> {
   const members = await loadSectorMembers(network);
   const stockAddresses = new Set(members.stocks.map((m) => m.address));
   const others = [
@@ -118,5 +124,9 @@ export async function loadSectorOverview(network: NetworkId): Promise<SectorOver
   ]);
   const activity = new Map<string, TokenActivity>();
   for (const [a, m] of [...stockMarkets, ...otherMarkets]) activity.set(a, toActivity(m));
-  return buildSectorOverview(members, activity);
+  return { members, activity, overview: buildSectorOverview(members, activity) };
+}
+
+export async function loadSectorOverview(network: NetworkId): Promise<SectorOverview> {
+  return (await loadSectorData(network)).overview;
 }

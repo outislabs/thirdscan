@@ -91,6 +91,26 @@ export function assignSectors(members: Record<SectorId, SectorMember[]>): Map<st
   return owner;
 }
 
+/** Each sector's own addresses (see assignSectors), highest 24h volume first, at most `n`. */
+export function topOwnedAddresses(
+  members: Record<SectorId, SectorMember[]>,
+  activity: Map<string, TokenActivity>,
+  n: number,
+): Record<SectorId, string[]> {
+  const owner = assignSectors(members);
+  const out = {} as Record<SectorId, string[]>;
+  for (const { id } of SECTORS) {
+    const own = [...new Set((members[id] ?? []).map((m) => m.address))].filter((a) => owner.get(a) === id);
+    out[id] = own
+      .map((a) => ({ a, v: activity.get(a)?.volume24hUsd ?? 0 }))
+      .filter((x) => x.v > 0)
+      .sort((x, y) => y.v - x.v)
+      .slice(0, n)
+      .map((x) => x.a);
+  }
+  return out;
+}
+
 /** Σ(cap × change) / Σ(cap) over members that have both; null when none do. */
 export function capWeightedChange(
   members: SectorMember[],
@@ -209,4 +229,55 @@ export function shareChange(series: SectorSnapshot[], id: SectorId, days = 7): n
   const now = latest.sectors[id]?.sharePct;
   const then = past?.sectors[id]?.sharePct;
   return now === undefined || then === undefined ? null : now - then;
+}
+
+/**
+ * Rebuild past snapshots from daily token candles ("estimated"). Each
+ * sector's candles are summed per UTC day. A candle for day X covers X's
+ * 24 hours, which is what a live snapshot taken just after midnight on X+1
+ * captures, so it's stored under X+1. Only days in [today - days, today)
+ * are returned; today is left to the live snapshot.
+ */
+export function estimateSnapshots(
+  candlesBySector: Partial<Record<SectorId, [number, number, number, number, number, number][][]>>,
+  today: string,
+  days: number,
+  takenAt: string,
+): SectorSnapshot[] {
+  const dayMs = 86_400_000;
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  const firstMs = todayMs - days * dayMs;
+  const totals = new Map<string, Partial<Record<SectorId, number>>>();
+
+  for (const [id, tokens] of Object.entries(candlesBySector) as [SectorId, [number, number, number, number, number, number][][]][]) {
+    for (const candles of tokens) {
+      for (const [ts, , , , , volume] of candles) {
+        const dayStart = Math.floor((ts * 1000) / dayMs) * dayMs;
+        const snapMs = dayStart + dayMs;
+        if (snapMs < firstMs || snapMs >= todayMs || !Number.isFinite(volume)) continue;
+        const key = new Date(snapMs).toISOString().slice(0, 10);
+        const row = totals.get(key) ?? {};
+        row[id] = (row[id] ?? 0) + volume;
+        totals.set(key, row);
+      }
+    }
+  }
+
+  return [...totals.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, row]) => {
+      const total = Object.values(row).reduce((s, v) => s + (v ?? 0), 0);
+      return {
+        day,
+        takenAt,
+        estimated: true,
+        totalVolumeUsd: total,
+        sectors: Object.fromEntries(
+          SECTORS.map(({ id }) => [
+            id,
+            { volumeUsd: row[id] ?? 0, sharePct: total > 0 ? ((row[id] ?? 0) / total) * 100 : 0 },
+          ]),
+        ),
+      };
+    });
 }

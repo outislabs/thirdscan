@@ -186,6 +186,27 @@ export function getPoolOhlcv(network: NetworkId, pool: string, opts: OhlcvOption
 }
 
 /**
+ * Token OHLCV in USD from the token's most liquid pool, newest first
+ * (`/tokens/{address}/ohlcv/{timeframe}`). Uncached by default: callers
+ * that use it (the sector backfill) run once.
+ */
+export function getTokenOhlcv(
+  network: NetworkId,
+  address: string,
+  opts: { timeframe: OhlcvTimeframe; limit: number; revalidate?: number },
+) {
+  const { onchainId } = getNetwork(network);
+  return cgFetch<OhlcvResponse>(
+    `/onchain/networks/${onchainId}/tokens/${encodeURIComponent(address)}/ohlcv/${opts.timeframe}`,
+    {
+      params: { aggregate: 1, limit: opts.limit, currency: "usd" },
+      revalidate: opts.revalidate ?? 0,
+      tags: [`token-ohlcv:${network}:${address}`],
+    },
+  );
+}
+
+/**
  * Search tokens by name, symbol or address on one network, via pool search
  * (`/onchain/search/pools`). Returns unique tokens that match the query.
  */
