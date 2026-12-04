@@ -37,6 +37,7 @@ export interface RadarRow {
   liquidityUsd: number | null;
 }
 
+/** The subset of onchain token data the radar uses (see lib/token-markets). */
 export interface TokenMarket {
   /** Onchain symbol, e.g. "NVDAx" (the RWA list lowercases it). */
   symbol?: string | null;
