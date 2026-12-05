@@ -103,7 +103,7 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
               )}
               {/* Names the network the data covers; not a connection status, so no live/green signal. */}
               <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm">
-                <span aria-hidden className="size-2 rounded-full bg-accent shadow-[0_0_0_3px_#8fa2ff26]" />
+                <span aria-hidden className="size-2 rounded-full bg-accent shadow-[0_0_0_3px_#a97cff2e]" />
                 Solana
               </span>
             </div>

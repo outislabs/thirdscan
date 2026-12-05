@@ -3,30 +3,36 @@
 /* Thirdscan design tokens. Dark-only. Colours are theme tokens so utilities
    like bg-surface / text-muted / text-up / border-border work everywhere. */
 @theme inline {
-  /* Surfaces: rich black base; cards lift a step with a faint top-light
+  /* Surfaces: pure black base; cards lift a step with a faint top-light
      gradient (card-top -> surface); inner panels one step above cards. */
-  --color-background: #07080a;
-  --color-sidebar: #0a0b0e;
-  --color-surface: #0e0f13;
-  --color-card-top: #111216;
-  --color-surface-2: #16171c;
-  --color-surface-3: #1f2027;
+  --color-background: #000000;
+  --color-sidebar: #050506;
+  --color-surface: #08080a;
+  --color-card-top: #0d0d10;
+  --color-surface-2: #121216;
+  --color-surface-3: #1b1b21;
   /* Row hover on opaque table cells (between surface and surface-2). */
-  --color-row-hover: #131419;
+  --color-row-hover: #0f0f13;
+  /* Hairlines: white at 6% and 8%. */
   --color-border: #ffffff0f;
   --color-border-strong: #ffffff14;
 
-  /* Text hierarchy. */
+  /* Text hierarchy (contrast on #000: 18.1, 7.4, 5.5; subtle stays >= 4.9 on panels). */
   --color-foreground: #eceef3;
   --color-muted: #9399a8;
-  /* >= 4.5:1 on background, cards and panels (WCAG AA for 11px labels). */
   --color-subtle: #7d8391;
 
-  /* Accent: periwinkle. Up/down only for change and pass/fail; amber for warnings. */
-  --color-accent: #8fa2ff;
-  --color-accent-strong: #7083f5;
-  --color-accent-soft: #8fa2ff1f;
-  --color-up: #3ddc84;
+  /* Accent: light Solana purple (7.0:1 on black). */
+  --color-accent: #a97cff;
+  --color-accent-strong: #9561f5;
+  --color-accent-soft: #a97cff1f;
+  /* Solana brand colours: only ever used together, as the gradient. */
+  --color-sol-purple: #9945ff;
+  --color-sol-green: #14f195;
+
+  /* Data colours, for data only. Up is a yellower green (hue 126) so it never
+     reads as the Solana green (hue 155). */
+  --color-up: #5ee26b;
   --color-down: #ff5d6c;
   --color-warn: #f5b84a;
 
@@ -40,7 +46,7 @@
 
 :root {
   color-scheme: dark;
-  scrollbar-color: #24252d transparent;
+  scrollbar-color: #222228 transparent;
   scrollbar-width: thin;
 }
 
@@ -74,11 +80,67 @@ body {
 
   /* AI card: tinted with the accent. */
   .card-accent {
-    border: 1px solid color-mix(in srgb, var(--color-accent) 28%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 26%, transparent);
     border-radius: var(--radius-card);
     background:
-      radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--color-accent) 20%, transparent) 0%, transparent 60%),
-      linear-gradient(180deg, #14161f 0%, #0f1014 100%);
+      radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--color-accent) 16%, transparent) 0%, transparent 60%),
+      linear-gradient(180deg, var(--color-card-top) 0%, var(--color-surface) 100%);
+  }
+
+  /* Solana gradient, used sparingly: primary buttons, the Ask bar border,
+     the landing headline and a few key highlights. */
+  .text-sol {
+    background: linear-gradient(90deg, var(--color-sol-purple) 0%, var(--color-sol-green) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Primary button: gradient fill, black text (white fails contrast at the green end). */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: var(--radius-control);
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #000;
+    background: linear-gradient(90deg, var(--color-sol-purple) 0%, var(--color-sol-green) 100%);
+    box-shadow: 0 8px 28px -10px color-mix(in srgb, var(--color-sol-purple) 70%, transparent);
+    transition: filter 150ms, box-shadow 150ms;
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+  }
+
+  /* Secondary button: black with a hairline. */
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-foreground);
+    background: var(--color-background);
+    transition: border-color 150ms, background-color 150ms;
+  }
+  .btn-secondary:hover {
+    border-color: #ffffff2e;
+    background: var(--color-surface-2);
+  }
+
+  /* 1px Solana-gradient border around a black box (the Ask bar). */
+  .ring-sol {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--color-background), var(--color-background)) padding-box,
+      linear-gradient(90deg, color-mix(in srgb, var(--color-sol-purple) 85%, transparent), color-mix(in srgb, var(--color-sol-green) 55%, transparent)) border-box;
   }
 
   /* Inner panel inside a card. */

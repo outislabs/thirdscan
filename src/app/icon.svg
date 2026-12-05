@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#000"/><mask id="m"><rect width="128" height="128" fill="#fff"/><circle cx="91.9" cy="36" r="10.7"/><circle cx="80.1" cy="57.9" r="5.4"/></mask><circle cx="64" cy="64" r="45" fill="#fff" mask="url(#m)"/></svg>

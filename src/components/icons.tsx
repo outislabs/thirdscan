@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { SVGProps } from "react";
 
 /** Small line icons (24px grid, 1.6 stroke). Decorative by default. */
@@ -62,23 +63,17 @@ export const ArrowUpRightIcon = (p: IconProps) => (
 );
 
 /** Brand mark: three rising bars on a periwinkle tile ("third"). */
-export function LogoMark({ size = 30 }: { size?: number }) {
+/** The Thirdscan mark: a white disc with a bite and an eye, drawn to scale from the brand file. */
+export function LogoMark({ size = 28 }: { size?: number }) {
+  const id = `mark-${useId().replace(/:/g, "")}`;
   return (
-    <span
-      aria-hidden
-      className="grid shrink-0 place-items-center shadow-[0_6px_20px_-6px_#7083f5aa]"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.28,
-        background: "linear-gradient(135deg, #b3bfff 0%, #6a7cf0 100%)",
-      }}
-    >
-      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 20 20">
-        <rect x="2" y="11" width="4" height="7" rx="2" fill="#07080a" fillOpacity="0.85" />
-        <rect x="8" y="6.5" width="4" height="11.5" rx="2" fill="#07080a" fillOpacity="0.85" />
-        <rect x="14" y="2" width="4" height="16" rx="2" fill="#07080a" fillOpacity="0.85" />
-      </svg>
-    </span>
+    <svg aria-hidden width={size} height={size} viewBox="0 0 100 100" className="shrink-0">
+      <mask id={id}>
+        <rect width="100" height="100" fill="#fff" />
+        <circle cx="81" cy="18.9" r="11.9" fill="#000" />
+        <circle cx="67.9" cy="43.2" r="6" fill="#000" />
+      </mask>
+      <circle cx="50" cy="50" r="50" fill="#fff" mask={`url(#${id})`} />
+    </svg>
   );
 }

@@ -16,7 +16,7 @@ export default function TokenError({ reset }: { error: Error & { digest?: string
       <div className="mt-7 flex justify-center gap-2">
         <button
           onClick={reset}
-          className="rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-background transition-colors hover:bg-[#a3b3ff]"
+          className="rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-background transition-colors hover:bg-[#b994ff]"
         >
           Try again
         </button>

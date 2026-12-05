@@ -26,6 +26,16 @@ npm run dev                  # http://localhost:3000
 
 Import the repo in Vercel and add `COINGECKO_API_KEY`, `ANTHROPIC_API_KEY`, `FINNHUB_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` under **Settings → Environment Variables** (Production and Preview). `vercel.json` registers the daily sector snapshot cron. For the snapshot table, see [Sector Rotation](#sector-rotation).
 
+## Brand
+
+Dark only, on pure black. Tokens live in `src/app/globals.css` (`@theme`):
+
+- **Surfaces:** background `#000000`, sidebar `#050506`, cards `#0D0D10` to `#08080A` (top to bottom), inner panels `#121216`, hairlines white at 6% and 8%.
+- **Accent:** light Solana purple `#A97CFF` for links, active states and AI labels.
+- **Solana gradient** (`#9945FF` to `#14F195`), used sparingly: primary buttons (`.btn-primary`, black text), the Ask bar border (`.ring-sol`) and gradient text (`.text-sol`).
+- **Data colours, for data only:** up `#5EE26B` (a yellower green, so it never reads as the Solana green), down `#FF5D6C`, warn `#F5B84A`.
+- **Logo:** the mark is `public/thirdscan-mark.svg` (and `LogoMark` in `components/icons.tsx`), the wordmark is `public/thirdscan-wordmark.png`; favicons are `src/app/icon.svg`, `favicon.ico` and `apple-icon.png`.
+
 ## How it's organised
 
 ```

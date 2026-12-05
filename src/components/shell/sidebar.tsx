@@ -51,12 +51,11 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col px-4 pt-6 pb-5">
       <Link href="/" onClick={onNavigate} className="flex items-center gap-2.5 px-2">
-        <LogoMark />
+        <LogoMark size={26} />
         <span className="text-[19px] font-semibold tracking-tight">Thirdscan</span>
       </Link>
-      <div aria-hidden className="tick-rule mx-2 mt-6" />
 
-      <nav aria-label="Main" className="mt-5 flex-1 space-y-6 overflow-y-auto">
+      <nav aria-label="Main" className="mt-9 flex-1 space-y-6 overflow-y-auto">
         {SECTIONS.map((section) => (
           <div key={section.label}>
             <p className="label-caps px-3">{section.label}</p>
@@ -84,13 +83,13 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                       aria-current={active ? "page" : undefined}
                       className={`${itemClass} transition-colors ${
                         active
-                          ? "bg-accent-soft text-foreground shadow-[inset_0_0_0_1px_#8fa2ff2e]"
+                          ? "bg-surface-2 text-foreground shadow-[inset_0_0_0_1px_#ffffff0f]"
                           : "text-muted hover:bg-surface-2 hover:text-foreground"
                       }`}
                     >
                       <span
                         aria-hidden
-                        className={`size-1.5 rounded-full ${active ? "bg-accent shadow-[0_0_0_3px_#8fa2ff26]" : "bg-subtle"}`}
+                        className={`size-1.5 rounded-full ${active ? "bg-accent shadow-[0_0_0_3px_#a97cff2e]" : "bg-subtle"}`}
                       />
                       {item.label}
                     </Link>

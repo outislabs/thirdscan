@@ -67,7 +67,7 @@ export function SafetyGauge({ score, rating }: { score: number | null; rating: R
       {marker && (
         <>
           <circle cx={marker[0]} cy={marker[1]} r="9" fill={style.color} opacity="0.18" />
-          <circle cx={marker[0]} cy={marker[1]} r="4.5" fill={style.color} stroke="#0e0f13" strokeWidth="2" />
+          <circle cx={marker[0]} cy={marker[1]} r="4.5" fill={style.color} stroke="#08080a" strokeWidth="2" />
         </>
       )}
       <text x={CX} y={CY + 10} textAnchor="middle" className="fill-foreground tabular-nums" fontSize="56" fontWeight="300" letterSpacing="-1.5">

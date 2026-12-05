@@ -17,8 +17,8 @@ import { formatPrice } from "@/lib/format";
 const COLORS = {
   text: "#7d8391",
   grid: "#ffffff08",
-  accent: "#8fa2ff",
-  volume: "#8fa2ff1a",
+  accent: "#a97cff",
+  volume: "#a97cff1a",
 };
 
 interface Props {
@@ -60,8 +60,8 @@ export function PriceChart({ network, pool, token, poolLabel, initialRange, init
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.22 } },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
       crosshair: {
-        vertLine: { color: "#ffffff26", labelBackgroundColor: "#1f2027" },
-        horzLine: { color: "#ffffff26", labelBackgroundColor: "#1f2027" },
+        vertLine: { color: "#ffffff26", labelBackgroundColor: "#1b1b21" },
+        horzLine: { color: "#ffffff26", labelBackgroundColor: "#1b1b21" },
       },
       localization: { priceFormatter: (p: number) => formatPrice(p) },
     });
@@ -69,11 +69,11 @@ export function PriceChart({ network, pool, token, poolLabel, initialRange, init
       lineColor: COLORS.accent,
       lineWidth: 2,
       lineType: LineType.Curved,
-      topColor: "#8fa2ff42",
-      bottomColor: "#8fa2ff00",
-      crosshairMarkerBorderColor: "#0e0f13",
+      topColor: "#a97cff42",
+      bottomColor: "#a97cff00",
+      crosshairMarkerBorderColor: "#08080a",
       crosshairMarkerBackgroundColor: COLORS.accent,
-      priceLineColor: "#8fa2ff66",
+      priceLineColor: "#a97cff66",
       priceFormat: { type: "custom", minMove: 1e-12, formatter: (p: number) => formatPrice(p) },
     });
     volumeRef.current = chart.addSeries(HistogramSeries, {
