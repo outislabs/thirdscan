@@ -39,7 +39,7 @@ export function TokenSearch({
   shortcut = false,
   autoFocus = false,
   variant = "nav",
-  placeholder = "Search token or paste address",
+  placeholder = "Search tokens or paste an address",
   placeholderShort,
 }: {
   className?: string;
@@ -196,12 +196,12 @@ export function TokenSearch({
           className={`w-full placeholder:text-subtle transition-colors focus:outline-none [&::-webkit-search-cancel-button]:hidden ${
             hero
               ? "ask-field h-13 rounded-2xl pl-12 text-[15px] placeholder:truncate"
-              : "h-10 rounded-xl border border-border bg-surface pl-10 text-sm focus:border-accent/60 focus:bg-surface-2"
+              : "h-10 rounded-xl border border-white/10 bg-surface pl-10 text-sm hover:border-white/15 focus:border-white/20 focus:bg-surface-2"
           } ${shortcut ? (hero ? "pr-16" : "pr-12") : "pr-3"}`}
         />
         {shortcut && !query && (
           <span className={`kbd pointer-events-none absolute top-1/2 -translate-y-1/2 ${hero ? "right-4 hidden sm:inline-grid" : "right-3"}`} aria-hidden>
-            {hero ? "⌘K" : "/"}
+            ⌘K
           </span>
         )}
       </form>

@@ -176,7 +176,7 @@ export function SignalHistory({
             <div key={d.key} role="group" aria-labelledby={`day-${d.key}`}>
               <h3
                 id={`day-${d.key}`}
-                className="label-caps sticky top-16 z-[1] lg:top-[76px] border-b border-border bg-surface/95 px-5 py-2 backdrop-blur sm:px-6"
+                className="label-caps sticky top-14 z-[1] border-b border-border bg-surface/95 px-5 py-2 backdrop-blur sm:px-6"
               >
                 {d.label}
               </h3>

@@ -10,14 +10,15 @@ import { pageTitle } from "./page-titles";
 import { SidebarContent } from "./sidebar";
 
 /**
- * App frame: fixed sidebar on desktop (a drawer on mobile), sticky top bar
- * with the page title, search and network pill, then the page.
+ * App frame: fixed sidebar on desktop (a drawer on mobile), a sticky blurred
+ * top bar (desktop: breadcrumb, global ⌘K search, network; mobile: wordmark,
+ * search and menu), then the page title and the page.
  */
+const iconBtn = "grid size-10 place-items-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-foreground";
+
 export function AppShell({ children, trendingRefreshSeconds }: { children: React.ReactNode; trendingRefreshSeconds: number }) {
   const pathname = usePathname();
-  const { title, subtitle } = pageTitle(pathname, trendingRefreshSeconds);
-  // Pulse has its own search (the Ask Thirdscan bar), which takes the shortcut.
-  const pageHasSearch = pathname === "/pulse";
+  const { title, subtitle, section, crumb, inPage } = pageTitle(pathname, trendingRefreshSeconds);
   const [drawer, setDrawer] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
 
@@ -54,7 +55,7 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             onClick={() => setDrawer(false)}
             className="fade-in absolute inset-0 bg-black/60 backdrop-blur-sm"
           />
-          <div className="drawer-in absolute inset-y-0 left-0 w-[280px] max-w-[85vw] border-r border-border bg-sidebar shadow-2xl shadow-black/60">
+          <div className="drawer-in-right absolute inset-y-0 right-0 w-[280px] max-w-[85vw] border-l border-border bg-sidebar shadow-2xl shadow-black/60">
             <button
               type="button"
               aria-label="Close menu"
@@ -69,57 +70,64 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
       )}
 
       <div className="lg:pl-[248px]">
-        <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur-xl">
-          <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:h-[76px] lg:px-8">
-            <button
-              type="button"
-              aria-label="Open menu"
-              onClick={() => setDrawer(true)}
-              className="-ml-1 grid size-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-foreground lg:hidden"
-            >
-              <MenuIcon size={20} />
-            </button>
-            <Link href="/pulse" aria-label="Thirdscan" className="flex items-center lg:hidden">
+        <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-black/75 backdrop-blur-xl">
+          {/* Mobile: wordmark left, search and menu right. */}
+          <div className="flex h-14 items-center pr-2 pl-4 sm:pl-6 lg:hidden">
+            <Link href="/pulse" aria-label="Thirdscan" className="flex items-center">
               <Wordmark height={19} priority />
             </Link>
-
-            <div className="hidden min-w-0 lg:block">
-              <h1 className="truncate text-[22px] font-medium tracking-tight">{title}</h1>
-              <p className="truncate text-[13px] text-muted">{subtitle}</p>
+            <div className="ml-auto flex items-center">
+              <button
+                type="button"
+                aria-label="Search"
+                aria-expanded={mobileSearch}
+                onClick={() => setMobileSearch((v) => !v)}
+                className={`${iconBtn} ${mobileSearch ? "bg-surface-2 text-foreground" : ""}`}
+              >
+                <SearchIcon size={19} />
+              </button>
+              <button type="button" aria-label="Open menu" onClick={() => setDrawer(true)} className={iconBtn}>
+                <MenuIcon size={20} />
+              </button>
             </div>
+          </div>
+          {mobileSearch && (
+            <div className="border-t border-white/[0.06] px-4 py-3 lg:hidden">
+              <TokenSearch autoFocus />
+            </div>
+          )}
 
-            <div className="ml-auto flex items-center gap-2">
-              {!pageHasSearch && <TokenSearch shortcut className="hidden w-[340px] md:block xl:w-[380px]" />}
-              {!pageHasSearch && (
-                <button
-                  type="button"
-                  aria-label="Search"
-                  aria-expanded={mobileSearch}
-                  onClick={() => setMobileSearch((v) => !v)}
-                  className="grid size-10 place-items-center rounded-xl border border-border text-muted hover:text-foreground md:hidden"
-                >
-                  <SearchIcon />
-                </button>
+          {/* Desktop: breadcrumb, a centred global search (⌘K), network. */}
+          <div className="mx-auto hidden h-14 max-w-[1400px] items-center gap-6 px-8 lg:flex">
+            <p className="flex w-[200px] min-w-0 shrink-0 items-center gap-1.5 text-[13px] text-subtle">
+              {section && (
+                <>
+                  <span className="shrink-0">{section}</span>
+                  <span aria-hidden className="text-white/20">/</span>
+                </>
               )}
+              <span className="truncate text-foreground">{crumb}</span>
+            </p>
+            <div className="flex flex-1 justify-center">
+              <TokenSearch shortcut className="w-full max-w-[520px]" />
+            </div>
+            <div className="flex w-[200px] shrink-0 justify-end">
               {/* Names the network the data covers; not a connection status, so no live/green signal. */}
-              <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm">
-                <span aria-hidden className="size-2 rounded-full bg-accent shadow-[0_0_0_3px_#a97cff2e]" />
+              <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm text-muted">
+                <span aria-hidden className="size-1.5 rounded-full bg-accent" />
                 Solana
               </span>
             </div>
           </div>
-          {mobileSearch && !pageHasSearch && (
-            <div className="border-t border-border px-4 py-3 md:hidden">
-              <TokenSearch autoFocus />
-            </div>
-          )}
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-4 pt-5 pb-10 sm:px-6 lg:px-8 lg:pt-8">
-          <div className="mb-5 lg:hidden">
-            <h1 className="text-xl font-medium tracking-tight">{title}</h1>
-            <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>
-          </div>
+        <main className="mx-auto w-full max-w-[1400px] px-4 pt-5 pb-10 sm:px-6 lg:px-8 lg:pt-7">
+          {inPage && (
+            <div className="mb-5 lg:mb-7">
+              <h1 className="text-[22px] leading-tight font-medium tracking-tight lg:text-[26px]">{title}</h1>
+              <p className="mt-1 text-[13px] text-muted lg:text-sm">{subtitle}</p>
+            </div>
+          )}
           {children}
           <p className="mt-12 text-center text-xs text-subtle lg:hidden">
             Market data by{" "}

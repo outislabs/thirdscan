@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Wordmark } from "@/components/brand";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LandingHeader } from "@/components/landing/landing-header";
 import { LandingDemo, LandingDemoSkeleton, LandingStats, LandingStatsSkeleton } from "@/components/landing/landing-live";
 
 export const metadata: Metadata = {
@@ -60,23 +61,11 @@ const STEPS = [
 export default function LandingPage() {
   return (
     <div className="relative overflow-x-clip">
-      <header className="relative z-10 mx-auto flex h-[72px] max-w-[1120px] items-center gap-6 px-5 sm:px-8">
-        <Link href="/" aria-label="Thirdscan home">
-          <Wordmark priority />
-        </Link>
-        <nav aria-label="Landing" className="ml-auto hidden items-center gap-7 text-[13px] text-muted sm:flex">
-          <a href="#product" className="transition-colors hover:text-foreground">Product</a>
-          <a href="#how" className="transition-colors hover:text-foreground">How it works</a>
-          <Link href="/signals" className="transition-colors hover:text-foreground">Signals</Link>
-        </nav>
-        <Link href="/pulse" className="ml-auto rounded-[10px] bg-foreground px-4 py-2 text-[13px] font-medium text-background transition-colors hover:bg-white sm:ml-0">
-          Open app
-        </Link>
-      </header>
+      <LandingHeader />
 
       <main>
         {/* Hero */}
-        <section className="relative px-5 pt-14 text-center sm:px-8 sm:pt-20">
+        <section className="relative px-5 pt-10 text-center sm:px-8 sm:pt-16">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-[620px] max-w-[1000px]"
@@ -108,7 +97,7 @@ export default function LandingPage() {
           </div>
 
           {/* Live demo */}
-          <div id="demo" className="relative mx-auto mt-14 max-w-[820px] scroll-mt-8 text-left sm:mt-16">
+          <div id="demo" className="relative mx-auto mt-14 max-w-[820px] scroll-mt-20 text-left sm:mt-16">
             <div className="card relative p-3 sm:p-4">
               <Suspense fallback={<LandingDemoSkeleton />}>
                 <LandingDemo />
@@ -130,7 +119,7 @@ export default function LandingPage() {
         </section>
 
         {/* Product */}
-        <section id="product" className="mx-auto mt-24 max-w-[1040px] scroll-mt-8 px-5 sm:mt-32 sm:px-8">
+        <section id="product" className="mx-auto mt-24 max-w-[1040px] scroll-mt-20 px-5 sm:mt-32 sm:px-8">
           <p className="text-[13px] font-medium tracking-[0.08em] text-accent uppercase">The product</p>
           <h2 className="mt-3 text-[32px] leading-tight font-medium tracking-[-0.03em] sm:text-[40px]">Not more charts. Answers.</h2>
           <p className="mt-3 max-w-[480px] text-[15px] leading-relaxed text-muted">
@@ -153,7 +142,7 @@ export default function LandingPage() {
         </section>
 
         {/* How it works */}
-        <section id="how" className="mx-auto mt-24 grid max-w-[1040px] scroll-mt-8 gap-10 px-5 sm:mt-32 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
+        <section id="how" className="mx-auto mt-24 grid max-w-[1040px] scroll-mt-20 gap-10 px-5 sm:mt-32 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
           <div>
             <p className="text-[13px] font-medium tracking-[0.08em] text-accent uppercase">How it works</p>
             <h2 className="mt-3 text-[32px] leading-tight font-medium tracking-[-0.03em] sm:text-[40px]">From raw data to a decision in seconds.</h2>

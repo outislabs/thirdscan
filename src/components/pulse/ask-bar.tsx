@@ -16,7 +16,7 @@ const PROMPTS = [
 export function AskBar() {
   return (
     <section id="ask" aria-label="Ask Thirdscan" className="card scroll-mt-24 p-3 sm:p-4">
-      <TokenSearch variant="hero" shortcut placeholder="Ask Thirdscan · search any Solana token by name, symbol or address" placeholderShort="Ask or search Solana…" />
+      <TokenSearch variant="hero" placeholder="Ask Thirdscan · search any Solana token by name, symbol or address" placeholderShort="Ask or search Solana…" />
       <div className="-mr-3 mt-3 flex gap-2 overflow-x-auto px-0.5 pr-8 pb-0.5 [mask-image:linear-gradient(to_right,#000_80%,transparent)] [scrollbar-width:none] sm:mr-0 sm:flex-wrap sm:overflow-visible sm:pr-0.5 sm:[mask-image:none]">
         {PROMPTS.map((p) => (
           <Link

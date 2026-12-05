@@ -49,7 +49,7 @@ function TokenCell({ pool }: { pool: PoolRow }) {
   );
 }
 
-const th = "px-3 pb-3 pt-4 font-normal whitespace-nowrap first:pl-5 last:pr-5 xl:sticky xl:top-[76px] xl:z-10 xl:bg-card-top/95 xl:backdrop-blur";
+const th = "px-3 pb-3 pt-4 font-normal whitespace-nowrap first:pl-5 last:pr-5 xl:sticky xl:top-14 xl:z-10 xl:bg-card-top/95 xl:backdrop-blur";
 const td = "px-3 py-3 whitespace-nowrap first:pl-5 last:pr-5";
 
 export function TrendingPoolsTable({

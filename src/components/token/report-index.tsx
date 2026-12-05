@@ -26,7 +26,7 @@ export function ReportIndex({ sections }: { sections: ReportSectionLink[] }) {
   }, [sections]);
 
   return (
-    <nav aria-label="Report sections" className="sticky top-[100px]">
+    <nav aria-label="Report sections" className="sticky top-[80px]">
       <p className="label-caps px-3">Report</p>
       <ol className="mt-3 space-y-0.5 border-l border-border">
         {sections.map((s, i) => {

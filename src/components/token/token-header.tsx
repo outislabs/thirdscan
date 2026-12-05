@@ -78,10 +78,10 @@ export function TokenHeader({ network, token }: { network: NetworkId; token: Tok
             <TokenAvatar src={token.imageUrl} symbol={token.symbol} size={52} />
           </span>
           <div className="min-w-0">
-            <h2 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[22px] font-medium tracking-tight">
+            <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[22px] font-medium tracking-tight">
               <span className="truncate">{token.name}</span>
               <span className="rounded-md bg-surface-3 px-2 py-0.5 text-xs font-medium text-muted">{token.symbol}</span>
-            </h2>
+            </h1>
             <div className="mt-1.5 flex items-center gap-2 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden className="size-1.5 rounded-full bg-accent" />
