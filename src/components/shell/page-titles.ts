@@ -9,7 +9,7 @@ export function pageTitle(pathname: string, trendingRefreshSeconds: number): { t
   if (pathname.startsWith("/sectors")) {
     return { title: "Sector Rotation", subtitle: "Where trading volume is moving across Solana sectors" };
   }
-  if (pathname === "/") {
+  if (pathname === "/pulse") {
     return { title: "Pulse", subtitle: "What's moving on Solana right now, and why" };
   }
   if (pathname === "/signals") {

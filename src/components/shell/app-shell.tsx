@@ -16,7 +16,7 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
   const pathname = usePathname();
   const { title, subtitle } = pageTitle(pathname, trendingRefreshSeconds);
   // Pulse has its own search (the Ask Thirdscan bar), which takes the shortcut.
-  const pageHasSearch = pathname === "/";
+  const pageHasSearch = pathname === "/pulse";
   const [drawer, setDrawer] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
 
@@ -78,7 +78,7 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             >
               <MenuIcon size={20} />
             </button>
-            <Link href="/" className="flex items-center gap-2 lg:hidden">
+            <Link href="/pulse" className="flex items-center gap-2 lg:hidden">
               <LogoMark size={26} />
               <span className="font-semibold tracking-tight">Thirdscan</span>
             </Link>

@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { AppShell } from "@/components/shell/app-shell";
-import { TTL } from "@/lib/coingecko";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -19,7 +17,7 @@ export const metadata: Metadata = {
     default: "Thirdscan",
     template: "%s · Thirdscan",
   },
-  description: "Data and intelligence for Solana tokens, powered by CoinGecko.",
+  description: "The intelligence layer for Solana: what's moving, why it's moving, and how risky it is. Tokens, tokenized stocks and whole sectors, powered by CoinGecko.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -29,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <AppShell trendingRefreshSeconds={TTL.onchain}>{children}</AppShell>
+        {children}
       </body>
     </html>
   );

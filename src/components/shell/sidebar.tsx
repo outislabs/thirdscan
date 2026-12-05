@@ -16,7 +16,7 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: "Overview",
     items: [
-      { label: "Pulse", href: "/", match: (p) => p === "/" },
+      { label: "Pulse", href: "/pulse" },
       { label: "Screener", href: null },
     ],
   },
@@ -50,7 +50,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <div className="flex h-full flex-col px-4 pt-6 pb-5">
-      <Link href="/" onClick={onNavigate} className="flex items-center gap-2.5 px-2">
+      <Link href="/pulse" onClick={onNavigate} className="flex items-center gap-2.5 px-2">
         <LogoMark size={26} />
         <span className="text-[19px] font-semibold tracking-tight">Thirdscan</span>
       </Link>

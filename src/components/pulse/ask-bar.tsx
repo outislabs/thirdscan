@@ -10,7 +10,7 @@ const PROMPTS = [
   { label: "What's trending on Solana?", href: "/tokens" },
   { label: "Biggest off-hours stock moves", href: "/stocks" },
   { label: "Where is AI volume going?", href: "/sectors" },
-  { label: "Trending tokens flagged as risky", href: "/?feed=risk#signals" },
+  { label: "Trending tokens flagged as risky", href: "/pulse?feed=risk#signals" },
 ];
 
 export function AskBar() {

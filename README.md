@@ -41,12 +41,14 @@ Dark only, on pure black. Tokens live in `src/app/globals.css` (`@theme`):
 ```
 src/
   app/
-    page.tsx                  Pulse (home)
-    tokens/                   Tokens: live "Trending on Solana" table
-    token/[address]/          Token intelligence page (+ not-found, error)
-    stocks/                   Tokenized Stocks Radar
-    sectors/                  Sector Rotation
-    signals/                  Signal history (filters in the URL, day groups, paging)
+    page.tsx                  Landing page (/), no app shell
+    (app)/                    App pages, sharing the sidebar and top bar (layout.tsx)
+      pulse/                  Pulse
+      tokens/                 Tokens: live "Trending on Solana" table
+      token/[address]/        Token intelligence page (+ not-found, error)
+      stocks/                 Tokenized Stocks Radar
+      sectors/                Sector Rotation
+      signals/                Signal history (filters in the URL, day groups, paging)
     api/                      Route handlers (JSON, server-side only)
       networks/[network]/pools/trending
       networks/[network]/pools/new
@@ -60,14 +62,15 @@ src/
       cron/signals              Signal detection, every 10 min via Supabase pg_cron (CRON_SECRET)
       signals                   Signal feed (newest first, filter + cursor)
       categories
-  components/                 UI (nav, search, tables, token page cards)
+  components/                 UI (shell, landing, search, tables, token page cards)
   lib/
     networks.ts               Chain registry (only Solana enabled)
     token-data.ts             Per-request loaders shared by the token page
     safety.ts                 Rule-based safety score (pure, tested)
     chart-ranges.ts, ohlcv.ts Chart ranges -> OHLCV candles
     ai/                       Server-only Claude client, AI summaries, Ask parsing + AI rate limit
-    query/                    Query engine (schema, routes, ranking) for Ask Thirdscan and the Screener
+    query/                    Query engine (schema, routes, ranking, filter chips) for Ask Thirdscan and the Screener
+    landing.ts                Landing page data: live demo query and real stats
     stocks/                   Stock token list, radar rows, loaders
     stock-quotes/             Server-only Finnhub quote client
     market-hours.ts           US market calendar (holidays, early closes)
@@ -141,6 +144,14 @@ The summary card uses **Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anth
 - **Caching.** Summaries are generated only when a token page is opened, then cached per token for 20 minutes (`unstable_cache`). Simultaneous requests for the same token share one Claude call. Failures aren't cached, so the next visit tries again.
 - **Failures.** If the key is missing, Claude is rate-limited or the call fails, the card shows "Summary unavailable right now". The rest of the page is unaffected.
 - **The key stays on the server.** `lib/ai` imports `server-only` and reads `ANTHROPIC_API_KEY` from the environment. The browser never talks to Anthropic.
+
+## Landing page
+
+`/` is the landing page for everyone (there's no sign-in yet; when there is, signed-in visitors can be redirected to `/pulse`). Pulse lives at `/pulse`.
+
+- **Live Ask Thirdscan demo.** A fixed question with its filters written out (no AI call) runs through the query engine and shows its "Understood as" chips and top 4 results. Candidates are tried in order and the first with at least 3 results is shown, so the question always matches its results, e.g. "AI tokens up today with over $1M liquidity and a safety score of 70+", then a looser AI question, then memecoins. Cached 30 minutes; if a better question failed with an error, the fallback is shown but not cached.
+- **Stats strip.** Real counts only: tokens across the sector lists, tokenized stocks on the radar, sectors, and the market data refresh interval. A count that doesn't load within 4 s is left out, never guessed.
+- **Feature cards, How it works, call to action, footer** with "Market data by CoinGecko API".
 
 ## Pulse
 

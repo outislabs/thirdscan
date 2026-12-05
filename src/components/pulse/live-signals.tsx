@@ -82,7 +82,7 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
     if (f === "all") next.delete("feed");
     else next.set("feed", f);
     const qs = next.toString();
-    router.replace(qs ? `/?${qs}#signals` : "/#signals", { scroll: false });
+    router.replace(qs ? `/pulse?${qs}#signals` : "/pulse#signals", { scroll: false });
   }
 
   const list = byFilter[filter];
