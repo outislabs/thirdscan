@@ -1,5 +1,6 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { TTL } from "@/lib/coingecko";
 import { usMarketStatus } from "@/lib/market-hours";
@@ -59,3 +60,19 @@ export async function loadStockRadar(network: NetworkId, now: number): Promise<R
     generatedAt: now,
   };
 }
+
+/** How long the radar snapshot counts as fresh; after that it's served while a refresh runs. */
+export const RADAR_SNAPSHOT_SECONDS = 120;
+
+/**
+ * The whole radar as one cache entry, for readers that must answer fast
+ * (Ask Thirdscan). Once filled it's never waited on: a stale snapshot is
+ * served while a fresh one is built in the background. The signals job reads
+ * it after every slow run (every 30 minutes), so it exists and its inputs are
+ * warm even when nobody has asked about stocks.
+ */
+export const loadStockRadarSnapshot = unstable_cache(
+  (network: NetworkId) => loadStockRadar(network, Date.now()),
+  ["stock-radar-snapshot-v1"],
+  { revalidate: RADAR_SNAPSHOT_SECONDS, tags: ["stock-radar"] },
+);

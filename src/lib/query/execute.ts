@@ -11,7 +11,7 @@ import { SECTORS, type SectorId, type SectorMember } from "@/lib/sectors/sectors
 import { SIGNALS_CONFIG } from "@/lib/signals/config";
 import { projectedShare } from "@/lib/signals/schedule";
 import { readRuns } from "@/lib/signals/store";
-import { loadStockRadar } from "@/lib/stocks/load-radar";
+import { loadStockRadarSnapshot } from "@/lib/stocks/load-radar";
 import type { RadarData } from "@/lib/stocks/radar";
 import { loadSafetyInput } from "@/lib/token-data";
 import { loadTokenMarkets, type TokenMarket } from "@/lib/token-markets";
@@ -61,7 +61,7 @@ export interface QueryDeps {
   megafilter(params: Record<string, string | number | undefined>): Promise<PoolRow[]>;
   sectorMembers(): Promise<Record<SectorId, SectorMember[]>>;
   tokenMarkets(addresses: string[]): Promise<Map<string, TokenMarket>>;
-  stockRadar(now: number): Promise<RadarData>;
+  stockRadar(): Promise<RadarData>;
   safety(address: string): Promise<SafetyLite>;
   /** Projected share of the monthly CoinGecko budget, or null if unknown. */
   budgetShare(): Promise<number | null>;
@@ -89,7 +89,8 @@ export const defaultDeps: QueryDeps = {
   megafilter: (params) => getPoolsMegafilter(params, TTL.onchain),
   sectorMembers: cachedSectorMembers,
   tokenMarkets: (addresses) => loadTokenMarkets(network, addresses, 120),
-  stockRadar: (now) => loadStockRadar(network, now),
+  // The snapshot the signals job keeps filled: never a cold radar build on a question.
+  stockRadar: () => loadStockRadarSnapshot(network),
   safety: cachedSafety,
   async budgetShare() {
     try {
@@ -171,8 +172,8 @@ async function sectorRoute(f: QueryFilters, deps: QueryDeps, notes: string[]): P
   return applyFilters(rowsFromSector(candidates, markets, f), { ...f, liquidityUsd: f.liquidityUsd ?? { min: MIN_POOL_LIQUIDITY_USD } });
 }
 
-async function stockRoute(f: QueryFilters, deps: QueryDeps, now: number, notes: string[]): Promise<ResultRow[]> {
-  const radar = await deps.stockRadar(now);
+async function stockRoute(f: QueryFilters, deps: QueryDeps, notes: string[]): Promise<ResultRow[]> {
+  const radar = await deps.stockRadar();
   notes.push(
     radar.reference === "live"
       ? "Stock tokens are compared with the live stock price."
@@ -212,7 +213,7 @@ export async function executeQuery(f: QueryFilters, deps: QueryDeps = defaultDep
   const notes: string[] = [];
   const route: QueryRoute = f.universe === "stocks" ? "stocks" : f.sectors.length > 0 ? "sector" : "pools";
   const matchedRows =
-    route === "stocks" ? await stockRoute(f, deps, now, notes) : route === "sector" ? await sectorRoute(f, deps, notes) : await poolRoute(f, deps, now, notes);
+    route === "stocks" ? await stockRoute(f, deps, notes) : route === "sector" ? await sectorRoute(f, deps, notes) : await poolRoute(f, deps, now, notes);
 
   let rows = sortRows(matchedRows, f);
   if (route === "pools") {

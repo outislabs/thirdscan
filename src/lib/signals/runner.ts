@@ -15,7 +15,7 @@ import { computeSafety } from "@/lib/safety";
 import { loadSectorOverview } from "@/lib/sectors/load-sectors";
 import { readSnapshots } from "@/lib/sectors/snapshot-store";
 import { utcDay } from "@/lib/sectors/history";
-import { loadStockRadar } from "@/lib/stocks/load-radar";
+import { loadStockRadar, loadStockRadarSnapshot } from "@/lib/stocks/load-radar";
 import { loadSafetyInput, loadTokenInfo } from "@/lib/token-data";
 import { pickBaselines } from "./baseline";
 import { SIGNALS_CONFIG as C } from "./config";
@@ -266,6 +266,13 @@ async function runSlow({ network, now }: RunContext): Promise<SlowStats> {
     console.error("[signals] stock radar failed:", err instanceof Error ? err.message : err);
     return null;
   });
+  // Keep the radar snapshot Ask Thirdscan reads filled; its inputs were just warmed above.
+  if (radar) {
+    await loadStockRadarSnapshot(network).catch((err) => {
+      unstable_rethrow(err);
+      console.error("[signals] radar snapshot failed:", err instanceof Error ? err.message : err);
+    });
+  }
 
   const candidates = [
     ...detectRisks(risk, now),
