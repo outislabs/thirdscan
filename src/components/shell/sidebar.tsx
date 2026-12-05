@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogoMark } from "@/components/icons";
+import { Wordmark } from "@/components/brand";
 
 interface NavItem {
   label: string;
@@ -50,9 +50,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <div className="flex h-full flex-col px-4 pt-6 pb-5">
-      <Link href="/pulse" onClick={onNavigate} className="flex items-center gap-2.5 px-2">
-        <LogoMark size={26} />
-        <span className="text-[19px] font-semibold tracking-tight">Thirdscan</span>
+      <Link href="/pulse" onClick={onNavigate} aria-label="Thirdscan" className="flex h-8 items-center px-2">
+        <Wordmark height={21} priority />
       </Link>
 
       <nav aria-label="Main" className="mt-9 flex-1 space-y-6 overflow-y-auto">

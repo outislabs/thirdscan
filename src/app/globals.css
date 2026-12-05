@@ -78,17 +78,16 @@ body {
     background: linear-gradient(180deg, var(--color-card-top) 0%, var(--color-surface) 100%);
   }
 
-  /* AI card: tinted with the accent. */
+  /* AI card: the faintest purple tint, so it reads as "AI" without shouting. */
   .card-accent {
-    border: 1px solid color-mix(in srgb, var(--color-accent) 26%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 14%, var(--color-border));
     border-radius: var(--radius-card);
     background:
-      radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--color-accent) 16%, transparent) 0%, transparent 60%),
+      radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--color-accent) 7%, transparent) 0%, transparent 65%),
       linear-gradient(180deg, var(--color-card-top) 0%, var(--color-surface) 100%);
   }
 
-  /* Solana gradient, used sparingly: primary buttons, the Ask bar border,
-     the landing headline and a few key highlights. */
+  /* The Solana gradient appears once: the word "Solana." in the landing headline. */
   .text-sol {
     background: linear-gradient(90deg, var(--color-sol-purple) 0%, var(--color-sol-green) 100%);
     -webkit-background-clip: text;
@@ -96,7 +95,7 @@ body {
     color: transparent;
   }
 
-  /* Primary button: gradient fill, black text (white fails contrast at the green end). */
+  /* Primary button: plain white, black text. */
   .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -107,12 +106,11 @@ body {
     font-size: 14px;
     font-weight: 500;
     color: #000;
-    background: linear-gradient(90deg, var(--color-sol-purple) 0%, var(--color-sol-green) 100%);
-    box-shadow: 0 8px 28px -10px color-mix(in srgb, var(--color-sol-purple) 70%, transparent);
-    transition: filter 150ms, box-shadow 150ms;
+    background: #fff;
+    transition: background-color 150ms;
   }
   .btn-primary:hover {
-    filter: brightness(1.08);
+    background: #e4e4e7;
   }
 
   /* Secondary button: black with a hairline. */
@@ -135,12 +133,16 @@ body {
     background: var(--color-surface-2);
   }
 
-  /* 1px Solana-gradient border around a black box (the Ask bar). */
-  .ring-sol {
-    border: 1px solid transparent;
-    background:
-      linear-gradient(var(--color-background), var(--color-background)) padding-box,
-      linear-gradient(90deg, color-mix(in srgb, var(--color-sol-purple) 85%, transparent), color-mix(in srgb, var(--color-sol-green) 55%, transparent)) border-box;
+  /* The Ask field: a neutral hairline (white 10%), a faint purple glow only on focus. */
+  .ask-field {
+    border: 1px solid #ffffff1a;
+    background: var(--color-background);
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .ask-field:focus,
+  .ask-field:focus-within {
+    border-color: color-mix(in srgb, var(--color-accent) 40%, #ffffff1a);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 10%, transparent), 0 0 32px -8px color-mix(in srgb, var(--color-accent) 35%, transparent);
   }
 
   /* Inner panel inside a card. */

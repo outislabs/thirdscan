@@ -73,9 +73,9 @@ export async function MarketBriefCard() {
       <dl className="mt-5 grid gap-2.5 sm:grid-cols-3">
         {brief.stats.map((s) => (
           <div key={s.id} className="rounded-[14px] border border-border bg-background/80 px-4 py-3.5">
-            <dd className={`num text-[17px] leading-tight font-medium sm:text-[20px] ${TONE[s.tone]}`}>{s.value}</dd>
-            <dt className="mt-1.5 text-xs font-medium text-foreground/90">{s.label}</dt>
-            <dd className="mt-0.5 text-xs leading-snug text-muted">{s.note}</dd>
+            <dt className="label-caps truncate text-[10px]">{s.label}</dt>
+            <dd className={`num mt-1.5 text-[17px] leading-tight font-medium sm:text-[19px] ${TONE[s.tone]}`}>{s.value}</dd>
+            <dd className="mt-1 text-xs leading-snug text-muted">{s.note}</dd>
           </div>
         ))}
       </dl>

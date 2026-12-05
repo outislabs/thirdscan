@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CloseIcon, LogoMark, MenuIcon, SearchIcon } from "@/components/icons";
+import { Wordmark } from "@/components/brand";
+import { CloseIcon, MenuIcon, SearchIcon } from "@/components/icons";
 import { TokenSearch } from "@/components/token-search";
 import { pageTitle } from "./page-titles";
 import { SidebarContent } from "./sidebar";
@@ -78,9 +79,8 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             >
               <MenuIcon size={20} />
             </button>
-            <Link href="/pulse" className="flex items-center gap-2 lg:hidden">
-              <LogoMark size={26} />
-              <span className="font-semibold tracking-tight">Thirdscan</span>
+            <Link href="/pulse" aria-label="Thirdscan" className="flex items-center lg:hidden">
+              <Wordmark height={19} priority />
             </Link>
 
             <div className="hidden min-w-0 lg:block">

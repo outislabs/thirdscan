@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { TokenAvatar } from "@/components/ui/token-avatar";
-import { Change } from "@/components/ui/change";
 import { formatUsdCompact } from "@/lib/format";
 import { getLandingDemo, loadLandingStats } from "@/lib/landing";
 import { filterChips } from "@/lib/query/chips";
@@ -34,7 +33,7 @@ function DemoRow({ row }: { row: ResultRow }) {
             {[sector, row.symbol].filter(Boolean).join(" · ")}
           </span>
         </span>
-        <Change value={row.change?.pct ?? null} className="w-[68px] text-right text-[13px]" />
+        <span className="num w-[72px] text-right text-[13px] text-foreground">{formatUsdCompact(row.volume24hUsd)}</span>
         <span className="num hidden w-[72px] text-right text-[13px] text-muted sm:block">{formatUsdCompact(row.liquidityUsd)}</span>
         <SafetyBadge score={row.safety?.score ?? null} />
       </Link>
@@ -53,10 +52,9 @@ export async function LandingDemo() {
       </div>
     );
   }
-  const window = demo.rows.find((r) => r.change)?.change?.window ?? "24h";
   return (
     <>
-      <div className="ring-sol flex items-center gap-3 rounded-[14px] px-4 py-3.5">
+      <div className="ask-field flex items-center gap-3 rounded-[14px] px-4 py-3.5">
         <SparkIcon />
         <p className="min-w-0 flex-1 text-[14px] text-foreground sm:text-[15px]">{demo.question}</p>
       </div>
@@ -71,7 +69,7 @@ export async function LandingDemo() {
       <div className="mt-3 overflow-hidden rounded-[16px] border border-border bg-background">
         <div className="flex items-center gap-3 border-b border-border px-3 py-2 text-[11px] text-subtle sm:gap-4 sm:px-4">
           <span className="flex-1">Top {demo.rows.length} results</span>
-          <span className="w-[68px] text-right">{window} change</span>
+          <span className="w-[72px] text-right">Volume 24h</span>
           <span className="hidden w-[72px] text-right sm:block">Liquidity</span>
           <span className="w-9 text-center">Safety</span>
         </div>

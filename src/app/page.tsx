@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { Wordmark } from "@/components/brand";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LandingDemo, LandingDemoSkeleton, LandingStats, LandingStatsSkeleton } from "@/components/landing/landing-live";
@@ -21,7 +21,7 @@ const FEATURES = [
   },
   {
     title: "Ask Thirdscan",
-    href: "#demo",
+    href: "/pulse#ask",
     body: "Ask in plain English. Thirdscan turns your question into filters and returns ranked, explained results.",
   },
   {
@@ -56,16 +56,13 @@ const STEPS = [
   },
 ];
 
-function Wordmark({ height = 22 }: { height?: number }) {
-  return <Image src="/thirdscan-wordmark.png" alt="Thirdscan" width={Math.round((727 / 120) * height)} height={height} priority />;
-}
 
 export default function LandingPage() {
   return (
     <div className="relative overflow-x-clip">
       <header className="relative z-10 mx-auto flex h-[72px] max-w-[1120px] items-center gap-6 px-5 sm:px-8">
         <Link href="/" aria-label="Thirdscan home">
-          <Wordmark />
+          <Wordmark priority />
         </Link>
         <nav aria-label="Landing" className="ml-auto hidden items-center gap-7 text-[13px] text-muted sm:flex">
           <a href="#product" className="transition-colors hover:text-foreground">Product</a>
@@ -85,12 +82,12 @@ export default function LandingPage() {
             className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-[620px] max-w-[1000px]"
             style={{
               background:
-                "radial-gradient(42% 46% at 50% 42%, color-mix(in srgb, var(--color-sol-purple) 30%, transparent) 0%, transparent 70%), radial-gradient(30% 30% at 62% 58%, color-mix(in srgb, var(--color-sol-green) 9%, transparent) 0%, transparent 70%)",
+                "radial-gradient(40% 42% at 50% 42%, color-mix(in srgb, var(--color-sol-purple) 14%, transparent) 0%, transparent 70%), radial-gradient(26% 26% at 60% 56%, color-mix(in srgb, var(--color-sol-green) 4%, transparent) 0%, transparent 70%)",
             }}
           />
           <div className="relative">
             <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-border-strong bg-background/60 px-3.5 py-1.5 text-xs text-muted">
-              <span aria-hidden className="size-1.5 rounded-full bg-sol-green" />
+              <span aria-hidden className="size-1.5 rounded-full bg-accent" />
               Live on Solana · powered by CoinGecko API
             </p>
             <h1 className="mx-auto mt-7 max-w-[820px] text-[42px] leading-[1.02] font-medium tracking-[-0.04em] sm:text-[68px]">
@@ -104,19 +101,14 @@ export default function LandingPage() {
               <Link href="/pulse" className="btn-primary">
                 Open Pulse
               </Link>
-              <a href="#demo" className="btn-secondary">
+              <Link href="/pulse#ask" className="btn-secondary">
                 Try Ask Thirdscan
-              </a>
+              </Link>
             </div>
           </div>
 
           {/* Live demo */}
           <div id="demo" className="relative mx-auto mt-14 max-w-[820px] scroll-mt-8 text-left sm:mt-16">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -inset-10 rounded-[48px]"
-              style={{ background: "radial-gradient(60% 60% at 50% 60%, color-mix(in srgb, var(--color-sol-purple) 22%, transparent), transparent 75%)" }}
-            />
             <div className="card relative p-3 sm:p-4">
               <Suspense fallback={<LandingDemoSkeleton />}>
                 <LandingDemo />
@@ -152,7 +144,7 @@ export default function LandingPage() {
                   <span className="mt-4 text-[17px] font-medium tracking-tight">{f.title}</span>
                   <span className="mt-2 text-[13.5px] leading-relaxed text-muted">{f.body}</span>
                   <span aria-hidden className="mt-auto pt-5 text-xs text-subtle transition-colors group-hover:text-accent">
-                    {f.href.startsWith("#") ? "See it live" : "Open"} →
+                    Open →
                   </span>
                 </Link>
               </li>
@@ -182,13 +174,8 @@ export default function LandingPage() {
         {/* Final call to action */}
         <section className="mx-auto mt-24 max-w-[1040px] px-5 sm:mt-32 sm:px-8">
           <div className="card relative overflow-hidden px-6 py-14 text-center sm:py-16">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 -bottom-40 mx-auto h-[320px] max-w-[700px]"
-              style={{ background: "radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--color-sol-purple) 26%, transparent), transparent 70%)" }}
-            />
             <h2 className="relative text-[30px] leading-tight font-medium tracking-[-0.03em] sm:text-[40px]">
-              See what&apos;s moving on Solana <span className="text-sol">right now.</span>
+              See what&apos;s moving on Solana right now.
             </h2>
             <p className="relative mx-auto mt-3 max-w-[440px] text-[15px] text-muted">Free to use. No account needed.</p>
             <div className="relative mt-8 flex flex-wrap justify-center gap-3">

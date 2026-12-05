@@ -1,13 +1,27 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { SearchIcon, SparkleIcon } from "@/components/icons";
 import type { TokenSearchResult } from "@/lib/coingecko/normalize";
 import { shortAddress } from "@/lib/format";
 import { DEFAULT_NETWORK, isValidAddress } from "@/lib/networks";
 
 const DEBOUNCE_MS = 300;
+
+/** Phones get the short placeholder; the server renders the short one too. */
+const WIDE = "(min-width: 640px)";
+function subscribeWide(onChange: () => void) {
+  const mq = window.matchMedia(WIDE);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+const useWide = () =>
+  useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
 const MIN_QUERY = 2;
 
 type State =
@@ -26,6 +40,7 @@ export function TokenSearch({
   autoFocus = false,
   variant = "nav",
   placeholder = "Search token or paste address",
+  placeholderShort,
 }: {
   className?: string;
   /** Focus this box on "/" or ⌘K / Ctrl+K (one instance per page). */
@@ -34,7 +49,10 @@ export function TokenSearch({
   /** "hero": the large Ask Thirdscan bar on Pulse. */
   variant?: "nav" | "hero";
   placeholder?: string;
+  /** Used below 640px instead of `placeholder`. */
+  placeholderShort?: string;
 }) {
+  const wide = useWide();
   const hero = variant === "hero";
   const router = useRouter();
   const listId = useId();
@@ -167,7 +185,7 @@ export function TokenSearch({
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder={placeholder}
+          placeholder={placeholderShort && !wide ? placeholderShort : placeholder}
           autoComplete="off"
           spellCheck={false}
           role="combobox"
@@ -177,7 +195,7 @@ export function TokenSearch({
           aria-activedescendant={active >= 0 ? `${listId}-opt-${active}` : undefined}
           className={`w-full placeholder:text-subtle transition-colors focus:outline-none [&::-webkit-search-cancel-button]:hidden ${
             hero
-              ? "ring-sol h-13 rounded-2xl pl-12 text-[15px] shadow-[0_0_40px_-12px_#9945ff80] placeholder:truncate focus:shadow-[0_0_48px_-8px_#9945ffaa]"
+              ? "ask-field h-13 rounded-2xl pl-12 text-[15px] placeholder:truncate"
               : "h-10 rounded-xl border border-border bg-surface pl-10 text-sm focus:border-accent/60 focus:bg-surface-2"
           } ${shortcut ? (hero ? "pr-16" : "pr-12") : "pr-3"}`}
         />

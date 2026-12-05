@@ -40,6 +40,22 @@ beforeEach(() => {
   getMarketBrief = createBriefGetter(loadCachedBrief);
 });
 
+describe("generateBrief", () => {
+  it("retries once after a failed read, call or rejected answer", async () => {
+    generate.mockRejectedValueOnce(new Error("fetch failed")).mockResolvedValue(OUT);
+    const { generateBrief } = await import("./cached-brief");
+    expect((await generateBrief()).lead).toBe("Lead.");
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't retry when there isn't enough data yet", async () => {
+    buildInput.mockReturnValueOnce({ stats: STATS.slice(0, 2), recentSignals: [], stockMarket: "closed" });
+    const { generateBrief } = await import("./cached-brief");
+    await expect(generateBrief()).rejects.toThrow("Not enough market data");
+    expect(generate).not.toHaveBeenCalled();
+  });
+});
+
 describe("getMarketBrief", () => {
   it("caches for 30 minutes and joins stat values from the data", async () => {
     generate.mockResolvedValue(OUT);
@@ -64,7 +80,11 @@ describe("getMarketBrief", () => {
 
   it("serves the last good brief after a failure, then pauses calls for 2 minutes", async () => {
     vi.useFakeTimers({ now: Date.parse("2026-12-04T15:00:00Z") });
-    generate.mockResolvedValueOnce(OUT).mockRejectedValueOnce(new Error("529")).mockResolvedValue({ ...OUT, lead: "New." });
+    generate
+      .mockResolvedValueOnce(OUT)
+      .mockRejectedValueOnce(new Error("529"))
+      .mockRejectedValueOnce(new Error("529")) // the retry fails too
+      .mockResolvedValue({ ...OUT, lead: "New." });
     await getMarketBrief();
 
     const failed = await getMarketBrief();
@@ -72,7 +92,7 @@ describe("getMarketBrief", () => {
     expect(failed.staleSince).toBe(Date.parse("2026-12-04T15:00:00Z"));
 
     await getMarketBrief(); // paused: no call
-    expect(generate).toHaveBeenCalledTimes(2);
+    expect(generate).toHaveBeenCalledTimes(3);
 
     vi.advanceTimersByTime(2 * 60_000 + 1);
     expect((await getMarketBrief()).value.lead).toBe("New.");
