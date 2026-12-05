@@ -25,8 +25,8 @@ export const PRESSURE_MIN_TRADES = SIGNALS_CONFIG.pressure.minH1Trades;
 export const MAX_POOL_PAGES = 3;
 /** Pressure questions rank the busiest 120 pools by buy (or sell) share, so there's always an answer. */
 export const PRESSURE_POOL_PAGES = 6;
-/** Sector members looked up per query (30 per call). */
-export const MAX_SECTOR_CANDIDATES = 90;
+/** Sector members looked up per query, by market cap (30 per call, so 5 calls). */
+export const MAX_SECTOR_CANDIDATES = 150;
 
 /**
  * Not answers to "which tokens…": quote and major tokens (the base of
