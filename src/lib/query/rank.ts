@@ -206,7 +206,7 @@ export function rowsFromSector(
   markets: Map<string, TokenMarket>,
   f: QueryFilters,
 ): ResultRow[] {
-  const window = f.priceChange?.window === "7d" ? "7d" : "24h";
+  const window = changeWindowOf(f) === "7d" ? "7d" : "24h";
   const out: ResultRow[] = [];
   const seen = new Set<string>();
   for (const { member: m, sector } of members) {
@@ -245,7 +245,7 @@ export function rowsFromSector(
  * filter are dropped here already.
  */
 export function rankSectorMembers<T extends { member: SectorMember }>(members: T[], f: QueryFilters): T[] {
-  const window = f.priceChange?.window === "7d" ? "7d" : "24h";
+  const window = changeWindowOf(f) === "7d" ? "7d" : "24h";
   const change = (m: SectorMember) => (window === "7d" ? m.change7dPct : m.change24hPct);
   const kept = members.filter(({ member: m }) => {
     if (f.priceChange && !inRange(change(m), f.priceChange)) return false;

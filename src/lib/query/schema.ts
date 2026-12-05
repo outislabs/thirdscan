@@ -46,7 +46,8 @@ export interface QueryFilters {
   minSafety?: number;
   /** Tokenized stocks: % away from the stock's price (last close when the market is shut). */
   vsClosePct?: Range;
-  sort: { key: SortKey; dir: "asc" | "desc" };
+  /** `window` only for the change sort without a change filter ("biggest 1h gainers"). */
+  sort: { key: SortKey; dir: "asc" | "desc"; window?: ChangeWindow };
   limit: number;
 }
 
@@ -225,8 +226,20 @@ function sortFor(raw: unknown, f: QueryFilters, issues: FilterIssue[]): QueryFil
   const dir = s.dir === "asc" ? "asc" : "desc";
   if (oneOf(SORT_KEYS, s.key)) {
     const ok = SORT_SUPPORT[f.universe === "stocks" ? "stocks" : f.sectors.length > 0 ? "sector" : "pools"];
-    if (s.key === "change" && !f.priceChange && f.universe !== "stocks") return { key: "change", dir };
+    if (s.key === "change" && !f.priceChange && f.universe !== "stocks") {
+      const window = oneOf(CHANGE_WINDOWS, s.window) ? s.window : "24h";
+      const ok = f.sectors.length > 0 ? window === "24h" || window === "7d" : window !== "7d";
+      if (!ok) {
+        issues.push({
+          field: "sort",
+          message: f.sectors.length > 0 ? `Sorted by 24h change: ${window} change isn't available with a sector filter yet.` : "Sorted by 24h change: 7-day change only works with a sector.",
+        });
+      }
+      return ok && window !== "24h" ? { key: "change", dir, window } : { key: "change", dir };
+    }
     if (ok.includes(s.key)) return { key: s.key, dir };
+    // "Trending" is a soft ask: where the route has no trending order, busiest first is the honest stand-in.
+    if (s.key === "trending") return { key: "volume", dir: "desc" };
     issues.push({ field: "sort", message: `Can't sort by ${SORT_LABELS[s.key]} here; sorted by ${SORT_LABELS[defaultSort(f).key]} instead.` });
   } else if (raw !== undefined && raw !== null) {
     issues.push({ field: "sort", message: "Ignored an unknown sort." });
@@ -287,4 +300,4 @@ export function decodeFilters(param: string | null | undefined): ValidatedFilter
 }
 
 /** The window whose change a result shows: the filter's, or 24h. */
-export const changeWindowOf = (f: QueryFilters): ChangeWindow => f.priceChange?.window ?? "24h";
+export const changeWindowOf = (f: QueryFilters): ChangeWindow => f.priceChange?.window ?? f.sort.window ?? "24h";

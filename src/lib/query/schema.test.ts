@@ -113,6 +113,20 @@ describe("validateFilters", () => {
     expect(issues[0].message).toBe("Can't sort by newest here; sorted by 24h volume instead.");
   });
 
+  it("keeps a change sort's own window, within what the route can do", () => {
+    expect(validateFilters({ sort: { key: "change", dir: "desc", window: "1h" } }).filters.sort).toEqual({ key: "change", dir: "desc", window: "1h" });
+    expect(validateFilters({ sort: { key: "change", dir: "desc", window: "24h" } }).filters.sort).toEqual({ key: "change", dir: "desc" });
+    const noWeek = validateFilters({ sort: { key: "change", dir: "desc", window: "7d" } });
+    expect(noWeek.filters.sort).toEqual({ key: "change", dir: "desc" });
+    expect(noWeek.issues[0].message).toBe("Sorted by 24h change: 7-day change only works with a sector.");
+    expect(validateFilters({ sectors: ["ai"], sort: { key: "change", dir: "asc", window: "7d" } }).filters.sort).toEqual({ key: "change", dir: "asc", window: "7d" });
+    expect(validateFilters({ sectors: ["ai"], sort: { key: "change", dir: "asc", window: "1h" } }).issues[0].message).toMatch(/1h change isn't available with a sector/);
+  });
+
+  it("falls back from trending to volume quietly where trending isn't available", () => {
+    expect(validateFilters({ sectors: ["ai"], sort: { key: "trending" } })).toMatchObject({ filters: { sort: { key: "volume", dir: "desc" } }, issues: [] });
+  });
+
   it("needs a side for pressure", () => {
     expect(fields({ pressure: { window: "1h" } })).toEqual(["pressure"]);
     expect(validateFilters({ pressure: { side: "buy", window: "5m" } }).filters.pressure).toEqual({ side: "buy", window: "1h" });

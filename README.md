@@ -56,7 +56,7 @@ src/
     token-data.ts             Per-request loaders shared by the token page
     safety.ts                 Rule-based safety score (pure, tested)
     chart-ranges.ts, ohlcv.ts Chart ranges -> OHLCV candles
-    ai/                       Server-only Claude client + AI summary
+    ai/                       Server-only Claude client, AI summaries, Ask parsing + AI rate limit
     query/                    Query engine (schema, routes, ranking) for Ask Thirdscan and the Screener
     stocks/                   Stock token list, radar rows, loaders
     stock-quotes/             Server-only Finnhub quote client
@@ -66,6 +66,7 @@ src/
     supabase/                 Server-only Supabase REST client
     token-markets.ts          Solana DEX price/volume/liquidity for many tokens
     cron-auth.ts              CRON_SECRET check for cron routes
+    rate-limit.ts             In-memory sliding-window rate limiter
     coingecko/                Server-only CoinGecko Pro client
       client.ts               cgFetch: auth, caching, retries
       onchain.ts              Pools, token data/info, holders, OHLCV, search
@@ -155,6 +156,16 @@ The home page (`/`) is a summary of what's happening on Solana now. Everything o
 - **Safety** is computed only for the top 10 results (3 calls per token, each score cached 1 h). With a safety minimum or sort, the first 15 matches are scored. If the month's CoinGecko pace is above 80% of the budget, that drops to 5 (+5).
 - **Caching.** Identical filter sets are cached for 10 minutes (`runQuery`).
 - **Cost.** 1–3 CoinGecko calls per query with safety cached (6 for pressure), up to ~36 with nothing cached.
+
+## Ask Thirdscan
+
+Plain-English questions about Solana tokens, turned into query engine filters.
+
+- **Parsing** (`lib/ai/ask-parse.ts`). Claude Haiku 5.5 reads the question and fills a JSON schema (`output_config.format`, low effort): universe, sectors, a list of conditions (field, min or max, value), change window, pressure side, sort, limit, the parts it can't answer, and whether the question is about tokens at all. The schema is flat, with no unions (structured outputs allow at most 16). Its answer is mapped to filters and checked by `validateFilters`, so nothing outside the schema gets through and every dropped part gets a plain sentence.
+- **Untrusted input.** The question is cleaned (control characters and angle brackets removed, 280 characters max), wrapped in `<question>` tags, and the system prompt says to treat it as data only. Off-topic questions and injection attempts come back marked not relevant.
+- **What it can't answer** is said plainly, by reason: no data ("I can't filter by doxxed teams yet."), time ranges past 7 days, predictions, buy/sell advice, other chains, wallets, and questions that aren't about tokens. Ranking words like "best" or "hottest" set the sort instead.
+- **Caching.** Parses are cached for 10 minutes per normalized question (case, spacing and trailing punctuation ignored).
+- **Rate limit** (`lib/rate-limit.ts`, `lib/ai/ask.ts`). Calls to Claude are limited per IP to 10 a minute and 100 a day. A question this server answered in the last 10 minutes isn't counted. Limits are in memory, per server instance.
 
 ## Tokenized Stocks Radar
 
