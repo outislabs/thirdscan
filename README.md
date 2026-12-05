@@ -146,15 +146,15 @@ The home page (`/`) is a summary of what's happening on Solana now. Everything o
 
 `lib/query/` answers structured questions about Solana tokens. Ask Thirdscan and the Screener both use it.
 
-- **Schema** (`schema.ts`, client-safe). Universe (all, crypto, tokenized stocks), sectors, price change over 5m/1h/6h/24h/7d, 24h volume, liquidity, FDV, market cap, pool age, buy/sell pressure (70% of unique wallets on one side, as in the pressure signal), holder count, top-10 holder share, minimum safety score, stocks' move vs last close, sort and limit (1–25). `validateFilters` takes untrusted input (Claude's JSON, a URL, a chip edit), keeps what's valid and returns a plain sentence for everything it drops or can't run, e.g. "7-day change only works with a sector".
+- **Schema** (`schema.ts`, client-safe). Universe (all, crypto, tokenized stocks), sectors, price change over 5m/1h/6h/24h/7d, 24h volume, liquidity, FDV, market cap, pool age, buy/sell pressure (ranked by one side's share of unique wallets; 70% or more, the pressure signal's bar, is badged "strong"), holder count, top-10 holder share, minimum safety score, stocks' move vs last close, sort and limit (1–25). `validateFilters` takes untrusted input (Claude's JSON, a URL, a chip edit), keeps what's valid and returns a plain sentence for everything it drops or can't run, e.g. "7-day change only works with a sector".
 - **Three routes** (`execute.ts`):
-  - **Pools:** CoinGecko's pool megafilter (`/onchain/pools/megafilter`, 20 pools a page), 1–3 calls. Most filters run inside CoinGecko; pressure, market cap and crypto-only are applied after.
+  - **Pools:** CoinGecko's pool megafilter (`/onchain/pools/megafilter`, 20 pools a page), 1–3 calls. Pressure questions scan the busiest 120 pools (6 calls) and rank them by buy or sell share, so there's always an answer. Most filters run inside CoinGecko; market cap and crypto-only are applied after.
   - **Sector:** sector membership (the lists behind `/sectors`, cached 6 h), then `/tokens/multi` for up to 90 members, 30 per call. The only route with 7-day change.
   - **Stocks:** the stocks radar rows, cached and shared with `/stocks`.
 - **Noise guards.** Pools need $10K liquidity (unless the question sets liquidity), at least 10 sells in 24 h, 24 h volume of at least 1% of liquidity, and no more liquidity than FDV. When price change matters, pools younger than the window are left out because their change is since launch. Copycats (several tokens with one symbol) collapse to the first. Stablecoins, liquid staking tokens and majors aren't results.
 - **Safety** is computed only for the top 10 results (3 calls per token, each score cached 1 h). With a safety minimum or sort, the first 15 matches are scored. If the month's CoinGecko pace is above 80% of the budget, that drops to 5 (+5).
 - **Caching.** Identical filter sets are cached for 10 minutes (`runQuery`).
-- **Cost.** 1–3 CoinGecko calls per query with safety cached, up to ~33 with nothing cached.
+- **Cost.** 1–3 CoinGecko calls per query with safety cached (6 for pressure), up to ~36 with nothing cached.
 
 ## Tokenized Stocks Radar
 

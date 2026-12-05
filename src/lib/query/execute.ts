@@ -22,6 +22,7 @@ import {
   megafilterParams,
   MIN_POOL_LIQUIDITY_USD,
   needsMatureChange,
+  PRESSURE_SHARE,
   poolPages,
   rankSectorMembers,
   rowsFromPools,
@@ -146,6 +147,11 @@ async function poolRoute(f: QueryFilters, deps: QueryDeps, now: number, notes: s
       ? "Only pools with real two-way trading."
       : `Only pools with at least ${compact.format(MIN_POOL_LIQUIDITY_USD)} liquidity and real two-way trading.`,
   );
+  if (f.pressure) {
+    notes.push(
+      `Ranked by ${f.pressure.side === "buy" ? "buyers'" : "sellers'"} share of unique wallets over the last ${f.pressure.window === "1h" ? "hour" : "24 hours"}, among the ${pages * 20} busiest pools with at least 100 trades. "Strong" means ${PRESSURE_SHARE}% or more.`,
+    );
+  }
   if (needsMatureChange(f)) notes.push(`Pools younger than ${changeWindowOf(f) === "24h" ? "a day" : changeWindowOf(f)} are left out: their change is since launch.`);
   if (!index) notes.push(f.universe === "crypto" ? "Sector data is loading, so stock tokens may appear and sectors aren't labelled." : "Sector data is loading, so sectors aren't labelled.");
   const rows = rowsFromPools(pools, f, (a) => index?.sectorOf.get(a) ?? null, now);

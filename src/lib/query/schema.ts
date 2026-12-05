@@ -37,7 +37,7 @@ export interface QueryFilters {
   marketCapUsd?: Range;
   /** Age of the token's pool, in hours. */
   ageHours?: Range;
-  /** One side has at least 70% of the unique wallets trading (same rule as the signals). */
+  /** Rank by one side's share of unique wallets; 70%+ is badged "strong" (same bar as the signals). */
   pressure?: { side: "buy" | "sell"; window: PressureWindow };
   minHolders?: number;
   /** Top 10 wallets hold at most this % of supply. */

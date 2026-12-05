@@ -18,11 +18,13 @@ export const MIN_POOL_LIQUIDITY_USD = 10_000;
 export const MIN_SELLS_24H = 10;
 /** And 24h volume of at least this share of liquidity: untraded "liquidity" is usually a parked supply at a made-up price. */
 export const MIN_VOLUME_TO_LIQUIDITY = 0.01;
-/** Pressure: the same bar as the pressure signal. */
+/** "Strong" pressure: the same bar as the pressure signal (70% of unique wallets on one side). */
 export const PRESSURE_SHARE = SIGNALS_CONFIG.pressure.severity[0] * 100;
 export const PRESSURE_MIN_TRADES = SIGNALS_CONFIG.pressure.minH1Trades;
 /** Megafilter pages per query (20 pools each). */
 export const MAX_POOL_PAGES = 3;
+/** Pressure questions rank the busiest 120 pools by buy (or sell) share, so there's always an answer. */
+export const PRESSURE_POOL_PAGES = 6;
 /** Sector members looked up per query (30 per call). */
 export const MAX_SECTOR_CANDIDATES = 90;
 
@@ -57,6 +59,7 @@ function rangeParams(prefix: string, r: Range | undefined): Params {
 
 /** Filters only we can apply, or sorts CoinGecko doesn't have: scan more pages. */
 export function poolPages(f: QueryFilters): number {
+  if (f.pressure) return PRESSURE_POOL_PAGES;
   const postFiltered = Boolean(f.pressure || f.marketCapUsd || f.minSafety !== undefined || f.universe === "crypto");
   const clientSort = ["market_cap", "safety", "pressure"].includes(f.sort.key);
   // One token can have several pools on a page, so ask for ~1.4× the limit.
@@ -113,6 +116,14 @@ function megafilterSort(f: QueryFilters): string {
   }
 }
 
+/** Which side has at least 70% of the wallets, if either. */
+export function strongSide(buyerSharePct: number | null): "buy" | "sell" | null {
+  if (buyerSharePct === null) return null;
+  if (buyerSharePct >= PRESSURE_SHARE) return "buy";
+  if (buyerSharePct <= 100 - PRESSURE_SHARE) return "sell";
+  return null;
+}
+
 /** Buyers' share of unique wallets, %, when there were enough trades to mean something. */
 export function buyerShare(t: PoolRow["txns1h"]): number | null {
   if (!t || t.buys + t.sells < PRESSURE_MIN_TRADES) return null;
@@ -161,6 +172,7 @@ export function rowsFromPools(pools: PoolRow[], f: QueryFilters, sectorOf: (addr
     if (!t?.address || isExcludedSymbol(t.symbol)) continue;
     if (!isRealPool(p)) continue;
     const pct = window === "7d" ? null : p.priceChange[MEGAFILTER_WINDOW[window]];
+    const share = buyerShare(pressureWindow === "1h" ? p.txns1h : p.txns24h);
     const row: ResultRow = {
       address: t.address,
       symbol: t.symbol,
@@ -174,7 +186,8 @@ export function rowsFromPools(pools: PoolRow[], f: QueryFilters, sectorOf: (addr
       fdvUsd: p.fdvUsd,
       marketCapUsd: p.marketCapUsd,
       ageHours: hoursSince(p.createdAt, now),
-      buyerSharePct: buyerShare(pressureWindow === "1h" ? p.txns1h : p.txns24h),
+      buyerSharePct: share,
+      strongPressure: strongSide(share),
       vsClosePct: null,
       ticker: null,
       safety: null,
@@ -216,6 +229,7 @@ export function rowsFromSector(
       marketCapUsd: m.marketCapUsd ?? mk.marketCapUsd,
       ageHours: null,
       buyerSharePct: null,
+      strongPressure: null,
       vsClosePct: null,
       ticker: null,
       safety: null,
@@ -259,6 +273,7 @@ export function rowsFromStocks(rows: RadarRow[]): ResultRow[] {
     marketCapUsd: null,
     ageHours: null,
     buyerSharePct: null,
+    strongPressure: null,
     vsClosePct: r.flag === "check_ratio" ? null : r.premiumPct,
     ticker: r.ticker,
     safety: null,
@@ -272,7 +287,8 @@ export function inRange(v: number | null, r: Range): boolean {
 
 /**
  * Everything CoinGecko didn't filter (or that this route reads from other
- * data): ranges re-checked on the row, pressure, market cap, crypto only.
+ * data): ranges re-checked on the row, measurable pressure, market cap,
+ * crypto only.
  * `stockAddresses` excludes tokenized stocks from crypto-only queries.
  */
 export function applyFilters(rows: ResultRow[], f: QueryFilters, stockAddresses: Set<string> = new Set()): ResultRow[] {
@@ -284,11 +300,8 @@ export function applyFilters(rows: ResultRow[], f: QueryFilters, stockAddresses:
     if (f.marketCapUsd && !inRange(r.marketCapUsd, f.marketCapUsd)) return false;
     if (f.priceChange && !inRange(r.change?.pct ?? null, f.priceChange)) return false;
     if (f.vsClosePct && !inRange(r.vsClosePct, f.vsClosePct)) return false;
-    if (f.pressure) {
-      const s = r.buyerSharePct;
-      if (s === null) return false;
-      if (f.pressure.side === "buy" ? s < PRESSURE_SHARE : s > 100 - PRESSURE_SHARE) return false;
-    }
+    // Pressure ranks rather than filters (sortRows); it only needs enough trades to measure.
+    if (f.pressure && r.buyerSharePct === null) return false;
     return true;
   });
 }

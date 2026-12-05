@@ -20,6 +20,8 @@ export interface ResultRow {
   ageHours: number | null;
   /** Share of unique wallets buying, 0-100, over the pressure window (pool queries only). */
   buyerSharePct: number | null;
+  /** The side with at least 70% of wallets ("strong" badge), if either. */
+  strongPressure: "buy" | "sell" | null;
   /** Tokenized stocks: % from the stock's price. */
   vsClosePct: number | null;
   /** Ticker of the underlying stock, for tokenized stocks. */

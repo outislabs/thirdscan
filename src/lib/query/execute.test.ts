@@ -80,6 +80,28 @@ describe("executeQuery: pools", () => {
     expect(r.notes).toContain("Sector data is loading, so stock tokens may appear and sectors aren't labelled.");
   });
 
+  it("ranks buy pressure over the busiest 120 pools, badging 70%+ as strong", async () => {
+    const shares = [55, 92, 40, 71];
+    const d = deps({
+      megafilter: vi.fn(async (params: Record<string, unknown>) => {
+        d.calls.megafilter++;
+        if (params.page) return [];
+        return shares.map((b, i) => pool({ baseToken: token(`P${i}`), txns1h: { buys: 200, sells: 200, buyers: b, sellers: 100 - b } }));
+      }),
+    });
+    const r = await executeQuery(q({ pressure: { side: "buy" } }), d);
+    expect(d.calls.megafilter).toBe(6);
+    expect(r.rows.map((x) => [x.address, Math.round(x.buyerSharePct!), x.strongPressure])).toEqual([
+      ["P1", 92, "buy"],
+      ["P3", 71, "buy"],
+      ["P0", 55, null],
+      ["P2", 40, null],
+    ]);
+    expect(r.notes).toContain(
+      'Ranked by buyers\' share of unique wallets over the last hour, among the 120 busiest pools with at least 100 trades. "Strong" means 70% or more.',
+    );
+  });
+
   it("hides copycats sharing a symbol", async () => {
     const d = deps({ megafilter: async () => [pool({ baseToken: token("A") }), pool({ baseToken: { ...token("B"), symbol: "A" } })] });
     const r = await executeQuery(q({}), d);

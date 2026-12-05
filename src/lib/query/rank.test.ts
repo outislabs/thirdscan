@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOUR, NOW, ago, pool } from "@/lib/signals/test-fixtures";
 import type { SectorMember } from "@/lib/sectors/sectors";
-import { applyFilters, buyerShare, collapseCopycats, isRealPool, megafilterParams, poolPages, rankSectorMembers, rowsFromPools, sortRows } from "./rank";
+import { applyFilters, buyerShare, collapseCopycats, strongSide, isRealPool, megafilterParams, poolPages, rankSectorMembers, rowsFromPools, sortRows } from "./rank";
 import { validateFilters } from "./schema";
 import type { ResultRow } from "./types";
 
@@ -74,7 +74,7 @@ describe("megafilterParams", () => {
   it("scans more pages for filters only we can apply", () => {
     expect(poolPages(q({}))).toBe(1);
     expect(poolPages(q({ limit: 25 }))).toBe(2);
-    expect(poolPages(q({ pressure: { side: "buy" } }))).toBe(3);
+    expect(poolPages(q({ pressure: { side: "buy" } }))).toBe(6);
     expect(poolPages(q({ minSafety: 70 }))).toBe(3);
   });
 });
@@ -130,6 +130,17 @@ describe("collapseCopycats", () => {
   });
 });
 
+describe("strongSide", () => {
+  it("badges 70% or more on either side", () => {
+    expect([82, 70, 55, 30, 12, null].map(strongSide)).toEqual(["buy", "buy", null, "sell", "sell", null]);
+  });
+
+  it("is set on pool rows", () => {
+    const p = pool({ txns1h: { buys: 150, sells: 50, buyers: 80, sellers: 20 } });
+    expect(rowsFromPools([p], q({}), () => null, NOW)[0]).toMatchObject({ buyerSharePct: 80, strongPressure: "buy" });
+  });
+});
+
 describe("buyerShare", () => {
   it("needs enough trades", () => {
     expect(buyerShare({ buys: 40, sells: 40, buyers: 30, sellers: 10 })).toBeNull();
@@ -140,15 +151,15 @@ describe("buyerShare", () => {
 
 const row = (over: Partial<ResultRow>): ResultRow => ({
   address: "X", symbol: "X", name: "X", imageUrl: null, sector: null, priceUsd: 1, change: null, liquidityUsd: 1e5,
-  volume24hUsd: 1e5, fdvUsd: 1e6, marketCapUsd: null, ageHours: 10, buyerSharePct: null, vsClosePct: null, ticker: null, safety: null,
+  volume24hUsd: 1e5, fdvUsd: 1e6, marketCapUsd: null, ageHours: 10, buyerSharePct: null, strongPressure: null, vsClosePct: null, ticker: null, safety: null,
   ...over,
 });
 
 describe("applyFilters", () => {
-  it("applies pressure with the signal's 70% bar on either side", () => {
+  it("keeps every token with measurable pressure (pressure ranks, it doesn't filter)", () => {
     const rows = [row({ address: "buy", buyerSharePct: 82 }), row({ address: "even", buyerSharePct: 55 }), row({ address: "sell", buyerSharePct: 20 }), row({ address: "?", buyerSharePct: null })];
-    expect(applyFilters(rows, q({ pressure: { side: "buy" } })).map((r) => r.address)).toEqual(["buy"]);
-    expect(applyFilters(rows, q({ pressure: { side: "sell" } })).map((r) => r.address)).toEqual(["sell"]);
+    expect(applyFilters(rows, q({ pressure: { side: "buy" } })).map((r) => r.address)).toEqual(["buy", "even", "sell"]);
+    expect(applyFilters(rows, q({})).map((r) => r.address)).toEqual(["buy", "even", "sell", "?"]);
   });
 
   it("requires a value for range filters (unknown market cap doesn't pass)", () => {
