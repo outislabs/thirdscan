@@ -116,7 +116,16 @@ Unknown or disabled networks return `404`, invalid params return `400`, and upst
 
 ## Token page
 
-`/token/{address}` shows one Solana token: header with links, market stats, top pools, a candlestick chart of the main pool (1H/4H/1D/1W), holders, a safety score and an AI summary. Each card loads on its own, so a slow or failing section shows its own error and the rest of the page still renders. Unknown or invalid addresses return a real `404`.
+`/token/{address}` is an intelligence report on one Solana token. Unknown or invalid addresses return a real `404`. Each section loads on its own, so a slow or failing one shows its own error and the rest of the page still renders.
+
+- **Overview:** header with links, a **verdict** line and market stats. The verdict is rule-based (`lib/token-report.ts`, no AI): the safety rating and score, the 24h move and volume, failed safety checks, the top 10 non-LP wallets' share, and one-sided trading when 70% or more of the day's wallets were on one side.
+- **01 Summary:** the AI summary.
+- **02 Risk:** the safety score, gauge beside its checks.
+- **03 Price:** candlestick chart of the main pool (1H/4H/1D/1W).
+- **04 Trading:** buy and sell pressure (share of unique wallets, last hour and 24h, summed across the pools where the token is the base token) and the biggest trades in the main pool today. "Large" is 1% of the main pool's liquidity, between $1K and $25K; one extra CoinGecko call, cached 30 s like the other pool data.
+- **05 Holders** and **06 Liquidity** (top pools).
+
+On wide screens a sticky index beside the report shows where you are.
 
 The search box in the nav takes a token name, symbol or contract address. A pasted address goes straight to the token page.
 

@@ -112,13 +112,20 @@ function authorityCheck(
   return check(id, label, "unknown", "Not reported by the data provider.");
 }
 
+/** Share of supply held by the top 10 non-LP wallets (%), and how many wallets that was; null without data. */
+export function topNonLpShare(holders: SafetyInput["topHolders"]): { pct: number; wallets: number } | null {
+  const nonLp = (holders ?? []).filter((h) => !(h.label && LP_LABEL.test(h.label)) && h.percentage !== null);
+  if (nonLp.length === 0) return null;
+  const top = nonLp.slice(0, 10);
+  return { pct: top.reduce((sum, h) => sum + (h.percentage ?? 0), 0), wallets: top.length };
+}
+
 function concentrationCheck(holders: SafetyInput["topHolders"]): SafetyCheck {
   const label = "Top 10 holders";
-  const nonLp = (holders ?? []).filter((h) => !(h.label && LP_LABEL.test(h.label)) && h.percentage !== null);
-  if (nonLp.length === 0) return check("concentration", label, "unknown", "Holder data unavailable.");
-  const top = nonLp.slice(0, 10);
-  const pct = top.reduce((sum, h) => sum + (h.percentage ?? 0), 0);
-  const reason = `Top ${top.length} non-LP wallets hold ${pct.toFixed(1)}% of supply.`;
+  const share = topNonLpShare(holders);
+  if (!share) return check("concentration", label, "unknown", "Holder data unavailable.");
+  const pct = share.pct;
+  const reason = `Top ${share.wallets} non-LP wallets hold ${pct.toFixed(1)}% of supply.`;
   if (pct <= THRESHOLDS.concentrationPass) return check("concentration", label, "pass", reason);
   if (pct <= THRESHOLDS.concentrationWarn) return check("concentration", label, "warn", reason);
   return check("concentration", label, "fail", reason);

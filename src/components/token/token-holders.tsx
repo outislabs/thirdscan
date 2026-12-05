@@ -50,8 +50,9 @@ export async function TokenHolders({ network, address }: { network: NetworkId; a
         )
       }
     >
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:items-start lg:gap-10">
       {segments.length > 0 && (
-        <div className="mb-4">
+        <div>
           <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="Supply distribution">
             {segments.map((s) => (
               <div key={s.key} className={s.className} style={{ width: `${s.pct}%` }} />
@@ -73,7 +74,7 @@ export async function TokenHolders({ network, address }: { network: NetworkId; a
       )}
 
       {holders && holders.length > 0 ? (
-        <ol className="divide-y divide-border border-t border-border text-sm">
+        <ol className="divide-y divide-border border-t border-border text-sm md:border-t-0">
           {holders.slice(0, 10).map((h) => (
             <li key={h.address} className="flex items-center gap-2.5 py-2.5">
               <span className="num w-5 shrink-0 text-right text-xs text-subtle">{h.rank}</span>
@@ -100,6 +101,7 @@ export async function TokenHolders({ network, address }: { network: NetworkId; a
       ) : (
         <p className="text-sm text-muted">Top holder list unavailable.</p>
       )}
+      </div>
     </Card>
   );
 }

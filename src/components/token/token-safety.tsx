@@ -28,13 +28,16 @@ export async function TokenSafety({ network, address, now }: { network: NetworkI
 
   return (
     <Card title="Safety score" action={<span className="num text-xs text-subtle">{result.checksUsed}/{result.checksTotal} checks</span>}>
-      <SafetyGauge score={result.score} rating={result.rating} />
-      {result.forcedByHoneypot && (
-        <p role="alert" className="mt-3 rounded-xl border border-down/25 bg-down/10 px-3 py-2 text-xs text-down">
-          Flagged as a honeypot, so the rating is High risk regardless of score.
-        </p>
-      )}
-      <ul className="mt-5 divide-y divide-border border-t border-border">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:items-start lg:gap-10">
+      <div>
+        <SafetyGauge score={result.score} rating={result.rating} />
+        {result.forcedByHoneypot && (
+          <p role="alert" className="mt-3 rounded-xl border border-down/25 bg-down/10 px-3 py-2 text-xs text-down">
+            Flagged as a honeypot, so the rating is High risk regardless of score.
+          </p>
+        )}
+      </div>
+      <ul className="divide-y divide-border border-t border-border md:border-t-0">
         {result.checks.map((c) => (
           <li key={c.id} className="flex gap-3 py-3">
             <StatusIcon status={c.status} />
@@ -50,7 +53,8 @@ export async function TokenSafety({ network, address, now }: { network: NetworkI
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[11px] leading-relaxed text-subtle">
+      </div>
+      <p className="mt-4 text-[11px] leading-relaxed text-subtle">
         Rule-based checks on public data. Pass = full points, warning = half, fail = none; unknown checks are left
         out. Not financial advice.
       </p>
