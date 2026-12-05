@@ -15,14 +15,14 @@ const PROMPTS = [
 
 export function AskBar() {
   return (
-    <section aria-label="Ask Thirdscan" className="card p-3 sm:p-4">
+    <section aria-label="Ask Thirdscan" className="card-accent p-3 sm:p-4">
       <TokenSearch variant="hero" shortcut placeholder="Ask Thirdscan · search any Solana token by name, symbol or address" />
       <div className="mt-3 flex gap-2 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
         {PROMPTS.map((p) => (
           <Link
             key={p.label}
             href={p.href}
-            className="shrink-0 rounded-full border border-border bg-surface-2/60 px-3 py-1.5 text-xs text-muted transition-colors hover:border-border-strong hover:text-foreground"
+            className="shrink-0 rounded-full border border-border-strong bg-background/60 px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent/40 hover:text-foreground"
           >
             {p.label}
           </Link>

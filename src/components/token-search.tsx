@@ -175,10 +175,10 @@ export function TokenSearch({
           aria-controls={`${listId}-list`}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-opt-${active}` : undefined}
-          className={`w-full border border-border placeholder:text-subtle transition-colors focus:border-accent/60 focus:bg-surface-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden ${
+          className={`w-full placeholder:text-subtle transition-colors focus:outline-none [&::-webkit-search-cancel-button]:hidden ${
             hero
-              ? "h-13 rounded-2xl bg-background/70 pl-12 text-[15px] placeholder:truncate"
-              : "h-10 rounded-xl bg-surface pl-10 text-sm"
+              ? "ring-sol h-13 rounded-2xl pl-12 text-[15px] shadow-[0_0_40px_-12px_#9945ff80] placeholder:truncate focus:shadow-[0_0_48px_-8px_#9945ffaa]"
+              : "h-10 rounded-xl border border-border bg-surface pl-10 text-sm focus:border-accent/60 focus:bg-surface-2"
           } ${shortcut ? (hero ? "pr-16" : "pr-12") : "pr-3"}`}
         />
         {shortcut && !query && (

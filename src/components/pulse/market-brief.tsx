@@ -7,11 +7,9 @@ import { getMarketBrief, type MarketBrief } from "@/lib/ai/cached-brief";
 import { formatAge } from "@/lib/format";
 
 const TITLE = (
-  <span className="flex items-center gap-2">
-    <span className="grid size-7 place-items-center rounded-lg bg-accent/15 text-accent">
-      <SparkleIcon size={16} />
-    </span>
-    Market brief
+  <span className="flex items-center gap-2 text-[11px] font-medium tracking-[0.08em] text-accent uppercase">
+    <SparkleIcon size={14} />
+    AI market brief
   </span>
 );
 
@@ -66,23 +64,23 @@ export async function MarketBriefCard() {
       title={TITLE}
       accent
       action={
-        <span className="text-[11px] text-muted">
-          Updated <time dateTime={brief.generatedAt}>{formatAge(brief.generatedAt, now)}</time> ago
+        <span className="text-[11px] text-subtle">
+          Updated <time dateTime={brief.generatedAt}>{formatAge(brief.generatedAt, now)}</time> ago · not financial advice
         </span>
       }
     >
       <p className="text-[17px] leading-snug tracking-tight text-foreground sm:text-[19px]">{brief.lead}</p>
-      <dl className="mt-5 grid gap-px overflow-hidden rounded-xl border border-accent/15 bg-accent/10 sm:grid-cols-3">
+      <dl className="mt-5 grid gap-2.5 sm:grid-cols-3">
         {brief.stats.map((s) => (
-          <div key={s.id} className="bg-surface/80 px-4 py-3.5">
-            <dt className="label-caps truncate">{s.label}</dt>
-            <dd className={`num mt-1.5 text-lg leading-tight font-medium ${TONE[s.tone]}`}>{s.value}</dd>
-            <dd className="mt-1 text-xs leading-snug text-muted">{s.note}</dd>
+          <div key={s.id} className="rounded-[14px] border border-border bg-background/80 px-4 py-3.5">
+            <dd className={`num text-[17px] leading-tight font-medium sm:text-[20px] ${TONE[s.tone]}`}>{s.value}</dd>
+            <dt className="mt-1.5 text-xs font-medium text-foreground/90">{s.label}</dt>
+            <dd className="mt-0.5 text-xs leading-snug text-muted">{s.note}</dd>
           </div>
         ))}
       </dl>
       <p className="mt-4 text-[11px] text-subtle">
-        Written by Claude Haiku 5.5 from Thirdscan&apos;s latest signals · Numbers come from the data, not the model · Not financial advice
+        Written by Claude Haiku 5.5 from Thirdscan&apos;s latest signals. Numbers come from the data, not the model.
       </p>
     </Card>
   );
