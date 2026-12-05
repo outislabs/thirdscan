@@ -49,8 +49,8 @@ function TokenCell({ pool }: { pool: PoolRow }) {
   );
 }
 
-const th = "px-3 pb-3 pt-1 font-normal whitespace-nowrap first:pl-5 last:pr-5";
-const td = "px-3 py-3.5 whitespace-nowrap first:pl-5 last:pr-5";
+const th = "px-3 pb-3 pt-4 font-normal whitespace-nowrap first:pl-5 last:pr-5 xl:sticky xl:top-[76px] xl:z-10 xl:bg-card-top/95 xl:backdrop-blur";
+const td = "px-3 py-3 whitespace-nowrap first:pl-5 last:pr-5";
 
 export function TrendingPoolsTable({
   pools,
@@ -72,8 +72,9 @@ export function TrendingPoolsTable({
   }
 
   return (
-    <div className="card overflow-hidden pt-4">
-      <div className="relative overflow-x-auto">
+    <div className="card overflow-clip">
+      {/* Scrolls sideways on small screens; on xl it doesn't need to, so the header can stick to the page. */}
+      <div className="relative overflow-x-auto xl:overflow-visible">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-subtle">
             <tr className="border-b border-border">
@@ -95,9 +96,9 @@ export function TrendingPoolsTable({
           </thead>
           <tbody className="divide-y divide-border">
             {pools.map((p, i) => (
-              <tr key={p.id} className="relative transition-colors hover:bg-white/[0.025] has-[a:focus-visible]:bg-white/[0.04]">
+              <tr key={p.id} className="relative transition-colors hover:bg-row-hover has-[a:focus-visible]:bg-row-hover">
                 <td className={`${td} num hidden text-right text-xs text-subtle sm:table-cell`}>{i + 1}</td>
-                <td className="max-w-36 py-3.5 pr-2 pl-4 sm:max-w-60 sm:px-3">
+                <td className="max-w-36 py-3 pr-2 pl-4 sm:max-w-60 sm:px-3">
                   <TokenCell pool={p} />
                 </td>
                 <td className={`${td} hidden xl:table-cell`}>
@@ -107,11 +108,11 @@ export function TrendingPoolsTable({
                     <span className="text-subtle">—</span>
                   )}
                 </td>
-                <td className="px-2 py-3.5 text-right whitespace-nowrap sm:px-3">
+                <td className="px-2 py-3 text-right whitespace-nowrap sm:px-3">
                   <div className="num">{formatPrice(p.priceUsd)}</div>
                   <Change value={p.priceChange.h24} className="text-xs sm:hidden" />
                 </td>
-                <td className="py-3.5 pr-4 pl-1 sm:px-3">
+                <td className="py-3 pr-4 pl-1 sm:px-3">
                   <div className="flex justify-center sm:hidden">
                     <StreamedSparkline data={sparklines} k={p.id} width={52} height={24} />
                   </div>

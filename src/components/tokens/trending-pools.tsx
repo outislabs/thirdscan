@@ -5,6 +5,7 @@ import type { NetworkId } from "@/lib/networks";
 import { loadSparklines, SPARKLINE_TTL } from "@/lib/sparklines";
 import { StateCard } from "@/components/ui/card";
 import { TrendingPoolsTable } from "./trending-pools-table";
+import { TrendingSummary } from "./trending-summary";
 
 async function load(network: NetworkId): Promise<{ pools: PoolRow[]; fetchedAt: number }> {
   const pools = await getTrendingPools(network);
@@ -42,5 +43,10 @@ export async function TrendingPools({ network }: { network: NetworkId }) {
     data.pools.map((p) => ({ key: p.id, pool: p.address, token: p.baseToken?.address ?? "base" })),
     SPARKLINE_TTL.trending,
   );
-  return <TrendingPoolsTable pools={data.pools} now={data.fetchedAt} sparklines={sparklines} />;
+  return (
+    <>
+      {data.pools.length > 0 && <TrendingSummary pools={data.pools} now={data.fetchedAt} />}
+      <TrendingPoolsTable pools={data.pools} now={data.fetchedAt} sparklines={sparklines} />
+    </>
+  );
 }
