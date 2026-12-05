@@ -14,12 +14,19 @@ type Dir = "asc" | "desc";
 
 const COLUMNS: { key: SortKey; label: string; numeric: boolean; firstDir: Dir }[] = [
   { key: "ticker", label: "Ticker", numeric: false, firstDir: "asc" },
-  { key: "issuer", label: "Issuer", numeric: false, firstDir: "asc" },
+  { key: "gap", label: "Premium / discount", numeric: true, firstDir: "desc" }, // renamed while the market is shut
   { key: "token", label: "Token price", numeric: true, firstDir: "desc" },
   { key: "stock", label: "Stock price", numeric: true, firstDir: "desc" },
-  { key: "gap", label: "Premium / discount", numeric: true, firstDir: "desc" }, // renamed while the market is shut
   { key: "volume", label: "Volume 24h", numeric: true, firstDir: "desc" },
   { key: "liquidity", label: "Liquidity", numeric: true, firstDir: "desc" },
+  { key: "issuer", label: "Issuer", numeric: false, firstDir: "asc" },
+];
+
+/** Sort choices on phones, where there are no column headers. */
+const MOBILE_SORTS: { key: SortKey; label: string }[] = [
+  { key: "gap", label: "Biggest move" },
+  { key: "volume", label: "Volume" },
+  { key: "ticker", label: "A–Z" },
 ];
 
 /** A broken pairing or a missing quote has no meaningful gap. */
@@ -66,7 +73,7 @@ function Premium({ row, marketOpen }: { row: RadarRow; marketOpen: boolean }) {
   const p = row.premiumPct!;
   const color = p > 0 ? "text-up" : p < 0 ? "text-down" : "text-muted";
   return (
-    <span className={`num ${color}`}>
+    <span className={`num ${color} ${Math.abs(p) >= WIDE_GAP_PCT ? "font-medium" : "opacity-80"}`}>
       {formatPercent(p)}
       <span className="sr-only">
         {marketOpen
@@ -77,19 +84,33 @@ function Premium({ row, marketOpen }: { row: RadarRow; marketOpen: boolean }) {
   );
 }
 
-const th = "px-3 pt-1 pb-3 font-normal whitespace-nowrap last:pr-5";
-const td = "px-3 py-3.5 whitespace-nowrap last:pr-5";
-/** Keeps the ticker visible while the rest of the table scrolls sideways on phones. */
-const stickyCell = "sticky left-0 z-10 pl-4 sm:pl-5 group-hover:bg-row-hover";
-/** Opaque cell backgrounds (sticky cells can't be see-through); wide rows get a warn tint. */
-const rowBg = "bg-surface";
-const wideBg = "bg-[color-mix(in_srgb,var(--color-warn)_4.5%,var(--color-surface))]";
+const th = "px-3 pt-1 pb-3 font-normal whitespace-nowrap first:pl-5 last:pr-5";
+const td = "px-3 py-3 whitespace-nowrap first:pl-5 last:pr-5";
 
 function SortIcon({ dir, active }: { dir: Dir; active: boolean }) {
   return (
     <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className={`${active ? "" : "opacity-0"} ${dir === "asc" ? "rotate-180" : ""}`}>
       <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+function TickerCell({ row: r, href }: { row: RadarRow; href: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <TokenAvatar src={r.imageUrl} symbol={r.ticker} size={30} />
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5">
+          <Link href={href} className="font-medium hover:underline focus-visible:outline focus-visible:outline-accent">
+            {r.ticker}
+          </Link>
+          {r.assetType === "etf" && <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">ETF</span>}
+        </div>
+        <div className="truncate text-xs text-muted" title={r.assetName}>
+          {r.symbol} · {r.assetName}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -123,22 +144,71 @@ export function RadarTable({
     );
 
   return (
-    <div className="card overflow-hidden bg-surface bg-none pt-4">
+    <div className="card overflow-hidden">
+      {/* Phones: one line per token with the move next to the ticker. */}
+      <div className="md:hidden">
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-border px-4 py-3">
+          <span className="mr-1 shrink-0 text-xs text-subtle">Sort</span>
+          {MOBILE_SORTS.map((o) => {
+            const active = sort.key === o.key;
+            return (
+              <button
+                key={o.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSort({ key: o.key, dir: COLUMNS.find((c) => c.key === o.key)!.firstDir })}
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs transition-colors ${
+                  active ? "border-white/20 bg-surface-2 text-foreground" : "border-border text-muted"
+                }`}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+        <ul className="divide-y divide-border">
+          {sorted.map((r) => (
+            <li key={r.address}>
+              <Link href={`/token/${r.address}`} className="flex items-center gap-3 px-4 py-3 transition-colors active:bg-row-hover">
+                <TokenAvatar src={r.imageUrl} symbol={r.ticker} size={32} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="font-medium">{r.ticker}</span>
+                    {r.assetType === "etf" && <span className="rounded bg-accent-soft px-1 py-px text-[9px] font-medium text-accent">ETF</span>}
+                  </span>
+                  <span className="block truncate text-xs text-muted">
+                    {r.assetName} · {r.issuer}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[15px]">
+                    <Premium row={r} marketOpen={marketOpen} />
+                  </span>
+                  <span className="num block text-[11px] text-subtle">
+                    {formatPrice(r.tokenPriceUsd)} · vol {formatUsdCompact(r.volume24hUsd)}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+
       {/* relative: contains the absolutely positioned sr-only labels, so they can't widen the page. */}
-      <div className="relative overflow-x-auto">
+      <div className="relative hidden overflow-x-auto pt-4 md:block">
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-subtle">
           <tr className="border-b border-border">
-            {COLUMNS.flatMap((c, i) => {
+            {COLUMNS.flatMap((c) => {
               const active = sort.key === c.key;
               const spark =
-                c.key === "token" ? [<th key="spark" scope="col" className={`${th} text-center`}>Last 24h</th>] : [];
+                c.key === "stock" ? [<th key="spark" scope="col" className={`${th} text-center`}>Token · 24h</th>] : [];
               return [
                 <th
                   key={c.key}
                   scope="col"
                   aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-                  className={`${th} ${c.numeric ? "text-right" : ""} ${i === 0 ? "sticky left-0 z-10 bg-surface pl-4 sm:pl-5" : ""}`}
+                  className={`${th} ${c.numeric ? "text-right" : ""}`}
                 >
                   <button
                     type="button"
@@ -157,12 +227,10 @@ export function RadarTable({
                 ...spark,
               ];
             })}
-            <th scope="col" className={th}>Market</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {sorted.map((r) => {
-            const wide = r.flag === "wide";
             const href = `/token/${r.address}`;
             return (
               <tr
@@ -172,56 +240,24 @@ export function RadarTable({
                   if ((e.target as HTMLElement).closest("a")) return;
                   router.push(href);
                 }}
-                className={`group cursor-pointer transition-colors hover:bg-row-hover ${wide ? wideBg : ""}`}
+                className="cursor-pointer transition-colors hover:bg-row-hover"
               >
-                <td
-                  className={`${stickyCell} max-w-44 py-2.5 sm:max-w-56 ${
-                    wide ? `${wideBg} shadow-[inset_3px_0_0_var(--color-warn)]` : rowBg
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <TokenAvatar src={r.imageUrl} symbol={r.ticker} size={32} />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <Link href={href} className="font-medium hover:underline focus-visible:outline focus-visible:outline-accent">
-                          {r.ticker}
-                        </Link>
-                        {r.assetType === "etf" && (
-                          <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">ETF</span>
-                        )}
-                      </div>
-                      <div className="truncate text-xs text-muted" title={r.assetName}>
-                        {r.symbol} · {r.assetName}
-                      </div>
-                    </div>
-                  </div>
+                <td className={`${td} max-w-60`}>
+                  <TickerCell row={r} href={href} />
                 </td>
-                <td className={td}>
-                  <span className="rounded-lg border border-border bg-surface-2/60 px-2 py-1 text-xs text-muted">{r.issuer}</span>
+                <td className={`${td} text-right`}>
+                  <Premium row={r} marketOpen={marketOpen} />
                 </td>
                 <td className={`${td} num text-right`}>{formatPrice(r.tokenPriceUsd)}</td>
+                <td className={`${td} num text-right text-muted`}>{formatPrice(r.stockPriceUsd)}</td>
                 <td className={td}>
                   <div className="flex justify-center">
                     <StreamedSparkline data={sparklines} k={r.address} width={88} height={28} />
                   </div>
                 </td>
-                <td className={`${td} num text-right`}>{formatPrice(r.stockPriceUsd)}</td>
-                <td className={`${td} text-right`}>
-                  <Premium row={r} marketOpen={marketOpen} />
-                </td>
                 <td className={`${td} num text-right`}>{formatUsdCompact(r.volume24hUsd)}</td>
-                <td className={`${td} num text-right`}>{formatUsdCompact(r.liquidityUsd)}</td>
-                <td className={`${td} text-xs`}>
-                  {marketOpen ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-up/10 px-2 py-1 text-up" title="Live stock price">
-                      <span aria-hidden className="size-1.5 rounded-full bg-up" /> Open
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1 text-muted" title="Compared with the last close">
-                      <span aria-hidden className="size-1.5 rounded-full bg-subtle" /> Off-hours
-                    </span>
-                  )}
-                </td>
+                <td className={`${td} num text-right text-muted`}>{formatUsdCompact(r.liquidityUsd)}</td>
+                <td className={`${td} text-xs text-muted`}>{r.issuer}</td>
               </tr>
             );
           })}
@@ -232,7 +268,7 @@ export function RadarTable({
         {marketOpen
           ? "Premium/discount = (token price − stock price) ÷ stock price."
           : "Off-hours move = (token price − stock’s last close) ÷ last close."}{" "}
-        Moves of {WIDE_GAP_PCT}% or more are highlighted; over 20% are marked “check ratio”, since the token may not
+        Moves of {WIDE_GAP_PCT}% or more are in bold; over 20% are marked “check ratio”, since the token may not
         equal one share. xStocks, Ondo, Backpack and Securitize tokens; token prices from Solana DEXs, stock prices
         from Finnhub.
       </p>
@@ -243,13 +279,18 @@ export function RadarTable({
 export function RadarSkeleton({ rows = 12 }: { rows?: number }) {
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Loading tokenized stocks">
-      <div className="card flex items-center gap-4 p-6">
-        <Skeleton className="size-10 rounded-xl" />
-        <div className="space-y-2">
-          <Skeleton className="h-3.5 w-56" />
-          <Skeleton className="h-3 w-40" />
-        </div>
-        <Skeleton className="ml-auto hidden h-16 w-[420px] rounded-[14px] lg:block" />
+      <div className="card space-y-4 p-6">
+        <Skeleton className="h-6 w-64 rounded-full" />
+        <Skeleton className="h-5 w-full max-w-[720px]" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="card space-y-3 px-5 py-4">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-6 w-20" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+        ))}
       </div>
       <div className="card overflow-hidden">
         <div className="h-11 border-b border-border" />

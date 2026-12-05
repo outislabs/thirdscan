@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { StatTile as Tile } from "@/components/ui/stat-tile";
 import type { PoolRow } from "@/lib/coingecko";
 import { formatPercent, formatUsdCompact } from "@/lib/format";
 
@@ -10,23 +10,6 @@ function hoursSince(iso: string | null, now: number): number | null {
 
 function ageLabel(h: number): string {
   return h < 48 ? `${Math.max(1, Math.round(h))}h` : `${Math.round(h / 24)}d`;
-}
-
-function Tile({ label, value, sub, href }: { label: string; value: React.ReactNode; sub: React.ReactNode; href?: string }) {
-  const body = (
-    <>
-      <p className="label-caps truncate">{label}</p>
-      <p className="num mt-2 truncate text-[22px] leading-none font-medium tracking-tight sm:text-[24px]">{value}</p>
-      <p className="mt-2 truncate text-xs text-muted">{sub}</p>
-    </>
-  );
-  return href ? (
-    <Link href={href} className="card min-w-0 px-4 py-4 transition-colors hover:border-border-strong sm:px-5">
-      {body}
-    </Link>
-  ) : (
-    <div className="card min-w-0 px-4 py-4 sm:px-5">{body}</div>
-  );
 }
 
 /**

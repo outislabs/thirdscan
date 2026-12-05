@@ -1,60 +1,89 @@
 import { AlertIcon } from "@/components/icons";
+import { StatTile } from "@/components/ui/stat-tile";
+import { formatPercent, formatUsdCompact } from "@/lib/format";
 import { formatEt } from "@/lib/market-hours";
-import type { RadarData } from "@/lib/stocks/radar";
+import { WIDE_GAP_PCT, type RadarData } from "@/lib/stocks/radar";
+import { radarHeadline, summarizeRadar } from "@/lib/stocks/summary";
 
-function Tile({ label, value, tone }: { label: string; value: number; tone?: "warn" }) {
-  return (
-    <div className="panel min-w-0 px-4 py-3">
-      <p className="truncate text-xs text-muted">{label}</p>
-      <p className={`num mt-1 text-2xl font-light tracking-tight ${tone === "warn" ? "text-warn" : ""}`}>{value}</p>
-    </div>
-  );
-}
+const tone = (n: number) => (n > 0 ? "text-up" : n < 0 ? "text-down" : "");
 
-/** Market state, what stock prices are compared against, and the radar's counts. */
+/**
+ * The radar's read: market state, a rule-based headline on how Solana is
+ * pricing stocks (no AI), and four tiles backing it up.
+ */
 export function MarketBanner({ data }: { data: RadarData }) {
   const { market } = data;
-  const wide = data.rows.filter((r) => r.flag === "wide").length;
-  const showMissing = data.missingQuotes > 0 && data.quotesNotice !== "unavailable";
+  const open = market.isOpen;
+  const s = summarizeRadar(data.rows);
+  const wide = s.wideAbove + s.wideBelow;
 
   return (
-    <section className="card p-5 sm:p-6">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-start gap-3.5">
+    <div className="space-y-3 sm:space-y-4">
+      <section className="card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
           <span
-            aria-hidden
-            className={`grid size-10 shrink-0 place-items-center rounded-xl ${market.isOpen ? "bg-up/12" : "bg-surface-3"}`}
+            className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs ${
+              open ? "border-up/25 bg-up/8 text-up" : "border-border-strong text-muted"
+            }`}
           >
-            <span className="relative flex size-2.5">
-              {market.isOpen && <span className="absolute inset-0 animate-ping rounded-full bg-up/60 motion-reduce:hidden" />}
-              <span className={`relative size-2.5 rounded-full ${market.isOpen ? "bg-up" : "bg-subtle"}`} />
+            <span className="relative flex size-1.5">
+              {open && <span className="absolute inset-0 animate-ping rounded-full bg-up/60 motion-reduce:hidden" />}
+              <span className={`relative size-1.5 rounded-full ${open ? "bg-up" : "bg-subtle"}`} />
             </span>
+            {open ? "US market open" : "US market closed"}
           </span>
-          <div className="min-w-0">
-            <p className="font-medium">
-              {market.isOpen ? "US market open · live stock prices" : "US market closed. Tokens are still trading."}
-            </p>
-            <p className="mt-0.5 text-sm text-muted">
-              {market.isOpen
-                ? market.closesAt && `${market.earlyClose ? "Early close" : "Closes"} ${formatEt(market.closesAt)}`
-                : `Showing moves since ${formatEt(market.lastClose)}.`}
-            </p>
-          </div>
+          <span className="text-muted">
+            {open
+              ? `Live stock prices${market.closesAt ? ` · ${market.earlyClose ? "early close" : "closes"} ${formatEt(market.closesAt)}` : ""}`
+              : `Tokens still trading · moves since ${formatEt(market.lastClose)} · opens ${formatEt(market.nextOpen)}`}
+          </span>
         </div>
-        <div className={`grid gap-3 ${showMissing ? "grid-cols-3" : "grid-cols-2"} lg:min-w-[420px]`}>
-          <Tile label="Tokens" value={data.rows.length} />
-          <Tile label={market.isOpen ? "Gap of 1%+" : "Moved 1%+"} value={wide} tone={wide > 0 ? "warn" : undefined} />
-          {showMissing && <Tile label="No stock price" value={data.missingQuotes} />}
-        </div>
-      </div>
-      {data.quotesNotice && (
-        <p role="status" className="mt-5 flex items-start gap-2.5 rounded-xl border border-warn/25 bg-warn/8 px-3.5 py-3 text-sm text-warn">
-          <AlertIcon size={16} className="mt-0.5 shrink-0" />
-          {data.quotesNotice === "unavailable"
-            ? "Stock prices are unavailable right now. Token prices are still shown; moves will appear when prices return."
-            : "Some stock prices are still loading. They fill in on the next refresh."}
+        <p className="mt-4 max-w-[860px] text-[17px] leading-snug tracking-tight text-foreground sm:text-[19px]">
+          {radarHeadline(s, open)}
         </p>
-      )}
-    </section>
+        {data.quotesNotice && (
+          <p role="status" className="mt-4 flex items-start gap-2.5 rounded-xl border border-warn/25 bg-warn/8 px-3.5 py-3 text-sm text-warn">
+            <AlertIcon size={16} className="mt-0.5 shrink-0" />
+            {data.quotesNotice === "unavailable"
+              ? "Stock prices are unavailable right now. Token prices are still shown; moves will appear when prices return."
+              : "Some stock prices are still loading. They fill in on the next refresh."}
+          </p>
+        )}
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatTile
+          label={open ? `Off live price ${WIDE_GAP_PCT}%+` : `Off the close ${WIDE_GAP_PCT}%+`}
+          value={
+            <>
+              {wide}
+              <span className="text-muted"> / {s.compared}</span>
+            </>
+          }
+          sub={`${s.wideBelow} below · ${s.wideAbove} above`}
+        />
+        <StatTile
+          label={open ? "Median premium" : "Median move"}
+          value={s.medianGapPct === null ? "—" : <span className={tone(s.medianGapPct)}>{formatPercent(s.medianGapPct)}</span>}
+          sub={`Across ${s.compared} tokens`}
+        />
+        {s.biggest ? (
+          <StatTile
+            label={open ? "Widest gap" : "Biggest move"}
+            value={<span className={tone(s.biggest.premiumPct!)}>{formatPercent(s.biggest.premiumPct)}</span>}
+            sub={`${s.biggest.ticker} · ${s.biggest.assetName} · ${s.biggest.issuer}`}
+            href={`/token/${s.biggest.address}`}
+          />
+        ) : (
+          <StatTile label={open ? "Widest gap" : "Biggest move"} value="—" sub="No stock prices yet" />
+        )}
+        <StatTile
+          label="Volume · 24h"
+          value={formatUsdCompact(s.volume24hUsd)}
+          sub={s.busiest ? `Busiest: ${s.busiest.ticker} ${formatUsdCompact(s.busiest.volume24hUsd)}` : `${data.rows.length} tokens on Solana`}
+          href={s.busiest ? `/token/${s.busiest.address}` : undefined}
+        />
+      </div>
+    </div>
   );
 }
