@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { after } from "next/server";
 import { Card, Skeleton, StateCard } from "@/components/ui/card";
 import { Change } from "@/components/ui/change";
+import { StatTile } from "@/components/ui/stat-tile";
 import { TokenAvatar } from "@/components/ui/token-avatar";
 import { isRateLimitError } from "@/lib/coingecko";
 import { formatUsdCompact } from "@/lib/format";
@@ -19,6 +20,7 @@ import {
   type SectorSnapshot,
   type SectorSummary,
 } from "@/lib/sectors/sectors";
+import { readSectors, sectorHeadline } from "@/lib/sectors/summary";
 import { requestNow } from "@/lib/token-data";
 import { RotationChart, type RotationPoint } from "./rotation-chart";
 
@@ -77,8 +79,72 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
     .every((s) => Object.values(s.sectors).some((x) => x?.factor !== undefined));
   const firstLive = points.find((p) => !p.estimated);
 
+  const read = readSectors(overview.sectors, (id, days) => shareChange(series, id, days));
+  const since = read.window === 1 ? "since yesterday" : "over 7 days";
+  const tokens = overview.sectors.reduce((n, x) => n + x.tokenCount, 0);
+
   return (
     <div className="space-y-5">
+      <div className="space-y-3 sm:space-y-4">
+        <section className="card p-5 sm:p-6">
+          <p className="label-caps">Where volume is moving</p>
+          <p className="mt-3 max-w-[860px] text-[17px] leading-snug tracking-tight sm:text-[19px]">{sectorHeadline(read)}</p>
+          <p className="mt-3 text-xs leading-relaxed text-subtle">
+            Solana DEX volume across tracked sector tokens; each token counts once, in the first sector it belongs to. Price
+            changes are market-cap weighted.
+          </p>
+        </section>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <StatTile
+            label="Volume · 24h"
+            value={formatUsdCompact(overview.totalVolume24hUsd)}
+            sub={`${overview.sectors.length} sectors · ${tokens.toLocaleString("en-US")} tokens`}
+          />
+          {read.leader ? (
+            <StatTile
+              label="Top sector"
+              value={
+                <>
+                  <SectorDot color={read.leader.color} />
+                  {read.leader.sharePct.toFixed(1)}%
+                </>
+              }
+              sub={`${read.leader.name} · ${formatUsdCompact(read.leader.volume24hUsd)}`}
+            />
+          ) : (
+            <StatTile label="Top sector" value="—" sub="No volume yet" />
+          )}
+          {read.gainer ? (
+            <StatTile
+              label="Share gain"
+              value={
+                <>
+                  <SectorDot color={read.gainer.sector.color} />
+                  <span className="text-up">+{read.gainer.pts.toFixed(1)} pts</span>
+                </>
+              }
+              sub={`${read.gainer.sector.name} · ${read.window === 1 ? "1d" : "7d"}`}
+            />
+          ) : (
+            <StatTile label="Share gain" value="—" sub={read.window ? `None over 0.5 pts ${since}` : "Needs a day of history"} />
+          )}
+          {read.mover ? (
+            <StatTile
+              label="Price move · 24h"
+              value={
+                <>
+                  <SectorDot color={read.mover.color} />
+                  <Change value={read.mover.change24hPct} />
+                </>
+              }
+              sub={`${read.mover.name} · market-cap weighted`}
+            />
+          ) : (
+            <StatTile label="Price move · 24h" value="—" sub="No price changes yet" />
+          )}
+        </div>
+      </div>
+
       <Card
         title="Rotation · share of volume"
         action={<span className="num text-xs text-subtle">{points.length > 1 ? `${points.length} days` : "Today"}</span>}
@@ -100,19 +166,6 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
           )}
         </div>
       </Card>
-
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-1">
-        <div>
-          <p className="label-caps">Tracked volume · 24h</p>
-          <p className="num mt-1 text-[30px] leading-tight font-light tracking-tight">
-            {formatUsdCompact(overview.totalVolume24hUsd)}
-          </p>
-        </div>
-        <p className="max-w-md text-xs text-subtle sm:text-right">
-          Solana DEX volume across tracked sector tokens. Each token counts once, in the first sector listed. Changes
-          are market-cap weighted; share Δ is vs 7 days ago.
-        </p>
-      </div>
 
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {[...overview.sectors]
@@ -142,7 +195,7 @@ function SectorCard({ sector: s, shareDelta }: { sector: SectorSummary; shareDel
           {shareDelta !== null && (
             <span className={`num ml-auto text-xs ${shareDelta > 0 ? "text-up" : shareDelta < 0 ? "text-down" : "text-muted"}`}>
               {shareDelta > 0 ? "+" : ""}
-              {shareDelta.toFixed(1)}pp 7d
+              {shareDelta.toFixed(1)} pts · 7d
             </span>
           )}
         </div>
@@ -186,6 +239,10 @@ function SectorCard({ sector: s, shareDelta }: { sector: SectorSummary; shareDel
   );
 }
 
+function SectorDot({ color }: { color: string }) {
+  return <span aria-hidden className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: color }} />;
+}
+
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
@@ -198,6 +255,19 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
 export function SectorRotationSkeleton() {
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Loading sectors">
+      <div className="card space-y-3 p-6">
+        <Skeleton className="h-3 w-40" />
+        <Skeleton className="h-5 w-full max-w-[720px]" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="card space-y-3 px-5 py-4">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-6 w-20" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+        ))}
+      </div>
       <div className="card p-6">
         <Skeleton className="h-3.5 w-48" />
         <div className="mt-6 flex gap-4">
