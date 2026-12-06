@@ -15,7 +15,8 @@ import { loadSignalHistory } from "@/lib/signals/history";
 import type { SignalCounts } from "@/lib/signals/store";
 import { CATEGORY_BY_TYPE } from "@/lib/signals/types";
 import { FeedRowsSkeleton } from "@/components/pulse/live-signals";
-import { badgeFor } from "./signal-row";
+import { signalsHeadline } from "@/lib/signals/headline";
+import { badgeFor, SignalRow } from "./signal-row";
 import { SignalHistory } from "./signal-history";
 
 const NOT_READY = {
@@ -39,12 +40,29 @@ const DOT: Record<ReturnType<typeof badgeFor>["tone"], string> = {
 export async function SignalHistorySection({ filters }: { filters: SignalFilters }) {
   const r = await loadSignalHistory(filters);
   if (!r.ok) return <StateCard title={NOT_READY[r.reason].title} message={NOT_READY[r.reason].message} />;
-  const { signals, nextCursor, counts24h, now, staleSince } = r.data;
+  const { signals, nextCursor, counts24h, highlights, now, staleSince } = r.data;
   const filtered = Boolean(filters.category || filters.type || filters.priority);
 
   return (
     <>
       <Summary counts={counts24h} filters={filters} />
+      {!filtered && highlights.length > 0 && (
+        <section aria-labelledby="highlights-title" className="card overflow-hidden">
+          <header className="flex items-baseline justify-between gap-3 px-5 pt-5 pb-3 sm:px-6">
+            <h2 id="highlights-title" className="text-[15px] font-medium tracking-tight">
+              High priority · last 24h
+            </h2>
+            <Link href={filtersHref({ ...filters, priority: "high" })} scroll={false} className="text-xs text-muted hover:text-foreground">
+              All {int.format(counts24h.high)} →
+            </Link>
+          </header>
+          <ul className="divide-y divide-border border-t border-border">
+            {highlights.map((s) => (
+              <SignalRow key={s.key} signal={s} now={now} />
+            ))}
+          </ul>
+        </section>
+      )}
       <FilterBar filters={filters} />
       <SignalHistory
         key={filtersKey(filters)}
@@ -72,16 +90,19 @@ function Summary({ counts, filters }: { counts: SignalCounts; filters: SignalFil
     { id: "low", label: "low", n: counts.low, bar: "bg-border-strong" },
   ];
   return (
-    <section aria-labelledby="summary-title" className="card grid gap-5 px-5 py-5 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
+    <section aria-labelledby="summary-title" className="card px-5 py-5 sm:px-6 sm:py-6">
+      <h2 id="summary-title" className="label-caps">
+        Last 24 hours
+      </h2>
+      <p className="mt-3 max-w-[860px] text-[17px] leading-snug tracking-tight sm:text-[19px]">{signalsHeadline(counts)}</p>
+      <div className="mt-5 grid gap-5 border-t border-border pt-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
       <div>
-        <h2 id="summary-title" className="label-caps">
-          Last 24 hours
-        </h2>
-        <p className="num mt-2.5 text-[30px] leading-none font-medium tracking-tight">{int.format(counts.total)}</p>
-        <p className="mt-1.5 text-[13px] text-muted">{counts.total === 1 ? "signal" : "signals"} detected</p>
+        {/* The headline already gives the total on phones. */}
+        <p className="num hidden text-[30px] leading-none font-medium tracking-tight lg:block">{int.format(counts.total)}</p>
+        <p className="mt-1.5 hidden text-[13px] text-muted lg:block">{counts.total === 1 ? "signal" : "signals"} detected</p>
         {counts.total > 0 && (
           <>
-            <div className="mt-4 flex h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden>
+            <div className="flex h-1.5 overflow-hidden rounded-full bg-surface-3 lg:mt-4" aria-hidden>
               {split.map((s) => (
                 <span key={s.id} className={s.bar} style={{ width: `${(s.n / counts.total) * 100}%` }} />
               ))}
@@ -98,7 +119,10 @@ function Summary({ counts, filters }: { counts: SignalCounts; filters: SignalFil
         )}
       </div>
 
-      <nav aria-label="Filter by type" className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+      <nav
+        aria-label="Filter by type"
+        className="-mx-5 overflow-x-auto px-5 [mask-image:linear-gradient(to_right,#000_85%,transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]"
+      >
         <ul className="grid w-max grid-flow-col grid-rows-2 gap-2 sm:w-auto sm:grid-flow-row sm:grid-cols-3 sm:grid-rows-none">
           {TYPE_FILTERS.map((t) => {
             const n = counts.byType[t.id] ?? 0;
@@ -116,7 +140,7 @@ function Summary({ counts, filters }: { counts: SignalCounts; filters: SignalFil
                   aria-current={selected ? "true" : undefined}
                   className={`flex w-44 items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-colors sm:w-auto ${
                     selected
-                      ? "border-accent/60 bg-accent/10"
+                      ? "border-white/25 bg-surface-3"
                       : "border-border bg-surface-2/50 hover:border-border-strong hover:bg-surface-2"
                   } ${outside ? "opacity-45" : ""}`}
                 >
@@ -131,14 +155,15 @@ function Summary({ counts, filters }: { counts: SignalCounts; filters: SignalFil
           })}
         </ul>
       </nav>
+      </div>
     </section>
   );
 }
 
 function FilterBar({ filters }: { filters: SignalFilters }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <nav className="seg" aria-label="Category">
+    <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_88%,transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]">
+      <nav className="seg shrink-0" aria-label="Category">
         {CATEGORY_FILTERS.map((c) => (
           <Link
             key={c.label}
@@ -150,7 +175,7 @@ function FilterBar({ filters }: { filters: SignalFilters }) {
           </Link>
         ))}
       </nav>
-      <nav className="seg" aria-label="Priority">
+      <nav className="seg shrink-0" aria-label="Priority">
         {PRIORITY_FILTERS.map((p) => (
           <Link key={p.label} href={filtersHref({ ...filters, priority: p.id })} scroll={false} aria-current={filters.priority === p.id ? "page" : undefined}>
             {p.label}
@@ -161,7 +186,7 @@ function FilterBar({ filters }: { filters: SignalFilters }) {
         <Link
           href={filtersHref({ ...filters, type: null })}
           scroll={false}
-          className="inline-flex h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] border border-accent/40 bg-accent/10 px-3 text-xs text-accent hover:bg-accent/15"
+          className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-white/20 bg-surface-2 px-3 text-xs text-foreground hover:bg-surface-3"
         >
           {TYPE_FILTERS.find((t) => t.id === filters.type)!.label}
           <CloseIcon size={12} />

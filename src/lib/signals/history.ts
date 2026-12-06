@@ -14,6 +14,8 @@ export interface HistoryData {
   signals: Signal[];
   nextCursor: string | null;
   counts24h: SignalCounts;
+  /** Newest high-priority signals from the last 24 hours (unfiltered), up to HIGHLIGHTS. */
+  highlights: Signal[];
   now: number;
   /** Set when Supabase didn't answer and this is the last good load (epoch ms). */
   staleSince: number | null;
@@ -21,7 +23,10 @@ export interface HistoryData {
 
 export type HistoryResult = { ok: true; data: HistoryData } | { ok: false; reason: "not_configured" | "missing_table" | "unavailable" };
 
-type Loaded = Pick<HistoryData, "signals" | "counts24h">;
+type Loaded = Pick<HistoryData, "signals" | "counts24h" | "highlights">;
+
+/** High-priority signals shown above the history. */
+export const HIGHLIGHTS = 3;
 const lastGood = lastGoodCache<Loaded>();
 const isSetupProblem = (err: unknown) => err instanceof SupabaseNotConfiguredError || isMissingTable(err);
 
@@ -38,7 +43,7 @@ export async function loadSignalHistory(filters: SignalFilters): Promise<History
     const { value, staleSince } = await lastGood(
       filtersKey(filters),
       async () => {
-        const [signals, counts24h] = await Promise.all([
+        const [signals, counts24h, high] = await Promise.all([
           listSignals({
             category: filters.category ?? undefined,
             type: filters.type ?? undefined,
@@ -47,8 +52,10 @@ export async function loadSignalHistory(filters: SignalFilters): Promise<History
             timeoutMs,
           }),
           countSignalsSince(now - 24 * 3_600_000, { timeoutMs }),
+          listSignals({ minSeverity: "high", limit: HIGHLIGHTS, timeoutMs }),
         ]);
-        return { signals, counts24h };
+        const since = now - 24 * 3_600_000;
+        return { signals, counts24h, highlights: high.filter((x) => Date.parse(x.detectedAt) >= since) };
       },
       { canFallBack: (err) => !isSetupProblem(err) },
     );

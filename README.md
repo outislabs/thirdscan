@@ -268,8 +268,9 @@ Thirdscan watches Solana for events and explains each one in a sentence, e.g. "F
 
 `/signals` lists every signal still stored (14 days), newest first.
 
-- **Last 24 hours.** How many signals, split by severity, and a tile per type with its 24 h count. The tiles are also the type filter.
-- **Filters.** Category (All, Tokens, Stocks, Risk, Market), priority (any, medium and up, high) and type, kept in the URL (`/signals?type=whale_trade&priority=high`) so a view can be linked. A type implies its category.
+- **Last 24 hours.** A rule-based headline (`lib/signals/headline.ts`, no AI) from the 24 h counts: the total and how many are high priority, the two biggest types, and any risk signals (liquidity pulls, failed safety checks). Below it, the severity split and a tile per type with its 24 h count; the tiles are also the type filter.
+- **High priority.** With no filters set, the newest three high-priority signals from the last 24 hours sit above the history, with a link to all of them.
+- **Filters.** Category (All, Tokens, Stocks, Risk, Market), priority (any, medium and up, high) and type (one row that scrolls sideways on phones), kept in the URL (`/signals?type=whale_trade&priority=high`) so a view can be linked. A type implies its category.
 - **List.** Grouped by day (Today, Yesterday, then dates) with clock times in the viewer's time zone. The server renders in UTC and the browser switches to local time after loading. Day headers stick under the top bar. "Show older signals" loads 50 more with the API cursor.
 - **New signals.** Every minute while the tab is visible the page checks for newer signals and offers them in a bar at the top ("3 new signals · Show") instead of shifting the list while it's being read.
 - **States.** Same as Pulse: reads give up after 4 s, then the last good copy is served and the header says "Delayed" with its age. Empty filters say what was looked for, e.g. "No high-priority whale trades in the last 14 days."

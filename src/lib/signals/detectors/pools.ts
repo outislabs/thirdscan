@@ -115,7 +115,7 @@ export function detectPressure(pools: PoolRow[], now: number, ctx: PoolContext =
           subject: poolSubject(p, `${p.address}:${buying ? "buy" : "sell"}`),
           text,
           detail: poolDetail(p, ctx, [
-            `${tx.buyers.toLocaleString("en-US")} buyers vs ${tx.sellers.toLocaleString("en-US")} sellers`,
+            `${tx.buyers.toLocaleString("en-US")} ${tx.buyers === 1 ? "buyer" : "buyers"} vs ${tx.sellers.toLocaleString("en-US")} ${tx.sellers === 1 ? "seller" : "sellers"}`,
             `${usdShort(p.volume1hUsd)} 1h volume`,
           ]),
           metric: {
