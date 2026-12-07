@@ -127,6 +127,8 @@ describe("rowsFromPools", () => {
 describe("isRealPool", () => {
   it("drops liquidity above the whole FDV, and liquidity nobody trades", () => {
     expect(isRealPool(pool({ liquidityUsd: 147_000, fdvUsd: 89_000, volume24hUsd: 1e7 }))).toBe(false);
+    expect(isRealPool(pool({ liquidityUsd: 57.3e6, fdvUsd: 57.48e6, volume24hUsd: 867_000 }))).toBe(false);
+    expect(isRealPool(pool({ liquidityUsd: 18.76e6, fdvUsd: 205e6, volume24hUsd: 557_000 }))).toBe(true);
     expect(isRealPool(pool({ liquidityUsd: 280e6, fdvUsd: 4e12, volume24hUsd: 1_700 }))).toBe(false);
     expect(isRealPool(pool({ liquidityUsd: 500_000, fdvUsd: 5e6, volume24hUsd: 5_000 }))).toBe(true);
     expect(isRealPool(pool({ liquidityUsd: 500_000, fdvUsd: null, volume24hUsd: 5_000 }))).toBe(true);

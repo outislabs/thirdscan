@@ -159,10 +159,17 @@ const hoursSince = (iso: string | null, now: number) => {
  * Leaves out pools whose numbers can't be real: liquidity above the token's
  * whole FDV (wash-traded or a parked supply), or liquidity nobody trades.
  */
+/**
+ * A pool holding liquidity worth nearly the token's whole FDV is a lookalike
+ * with made-up reserves ("Nervos Network" with $57.3M liquidity on a $57.5M
+ * FDV). Real deep tokens sit far lower (OUSD 9%, Fartcoin 6%, RAY under 1%).
+ */
+export const MAX_LIQUIDITY_TO_FDV = 0.9;
+
 export function isRealPool(p: PoolRow): boolean {
   const liq = p.liquidityUsd ?? 0;
   if (liq <= 0) return true;
-  if (p.fdvUsd !== null && p.fdvUsd > 0 && liq > p.fdvUsd) return false;
+  if (p.fdvUsd !== null && p.fdvUsd > 0 && liq > p.fdvUsd * MAX_LIQUIDITY_TO_FDV) return false;
   return (p.volume24hUsd ?? 0) >= liq * MIN_VOLUME_TO_LIQUIDITY;
 }
 
@@ -231,7 +238,7 @@ export function rowsFromSector(
   for (const { member: m, sector } of members) {
     const mk = markets.get(m.address);
     if (!mk || seen.has(m.address) || isExcludedSymbol(mk.symbol)) continue;
-    if (mk.liquidityUsd !== null && mk.fdvUsd !== null && mk.fdvUsd > 0 && mk.liquidityUsd > mk.fdvUsd) continue; // see isRealPool
+    if (mk.liquidityUsd !== null && mk.fdvUsd !== null && mk.fdvUsd > 0 && mk.liquidityUsd > mk.fdvUsd * MAX_LIQUIDITY_TO_FDV) continue; // see isRealPool
     seen.add(m.address);
     const pct = window === "7d" ? m.change7dPct : m.change24hPct;
     out.push({
