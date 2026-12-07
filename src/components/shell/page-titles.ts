@@ -28,6 +28,9 @@ function pageTitleBase(pathname: string, trendingRefreshSeconds: number): PageTi
   if (pathname === "/pulse") {
     return { section: "Overview", title: "Pulse", subtitle: "What's moving on Solana right now, and why" };
   }
+  if (pathname === "/screener") {
+    return { section: "Overview", title: "Screener", subtitle: "Filter Solana tokens and tokenized stocks on live market data" };
+  }
   if (pathname === "/ask") {
     return { section: "Tools", title: "Ask Thirdscan", subtitle: "Plain-English questions about Solana tokens, answered from live market data" };
   }

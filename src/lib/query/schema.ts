@@ -225,7 +225,7 @@ function sortFor(raw: unknown, f: QueryFilters, issues: FilterIssue[]): QueryFil
   const s = isObj(raw) ? raw : {};
   const dir = s.dir === "asc" ? "asc" : "desc";
   if (oneOf(SORT_KEYS, s.key)) {
-    const ok = SORT_SUPPORT[f.universe === "stocks" ? "stocks" : f.sectors.length > 0 ? "sector" : "pools"];
+    const ok = SORT_SUPPORT[routeOf(f)];
     if (s.key === "change" && !f.priceChange && f.universe !== "stocks") {
       const window = oneOf(CHANGE_WINDOWS, s.window) ? s.window : "24h";
       const ok = f.sectors.length > 0 ? window === "24h" || window === "7d" : window !== "7d";
@@ -260,7 +260,13 @@ export const SORT_LABELS: Record<SortKey, string> = {
   vs_close: "move vs last close",
 };
 
-const SORT_SUPPORT: Record<"pools" | "sector" | "stocks", SortKey[]> = {
+/** Which data route a filter set runs on (see execute.ts); each supports different sorts and filters. */
+export type QueryRoute = "pools" | "sector" | "stocks";
+export function routeOf(f: Pick<QueryFilters, "universe" | "sectors">): QueryRoute {
+  return f.universe === "stocks" ? "stocks" : f.sectors.length > 0 ? "sector" : "pools";
+}
+
+export const SORT_SUPPORT: Record<QueryRoute, SortKey[]> = {
   pools: ["volume", "liquidity", "fdv", "market_cap", "change", "newest", "trending", "safety", "pressure"],
   sector: ["volume", "liquidity", "fdv", "market_cap", "change", "safety"],
   stocks: ["volume", "liquidity", "vs_close"],

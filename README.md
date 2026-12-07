@@ -215,6 +215,16 @@ Plain-English questions about Solana tokens, turned into query engine filters.
   - **Results**: rank, token, sector, price, change over the query's window, liquidity, 24h volume and safety score, plus one column for what the question was about when the standard ones don't show it (buyer or seller share, move vs the stock, pool age, FDV or market cap). A list on phones. Each row opens the token page. Below the table, how the query ran (liquidity floors, what was scanned, safety coverage).
   - **States**: example questions before asking, a skeleton while it loads, an empty state with suggestions, and plain messages when the AI or CoinGecko is unavailable or a limit is hit, with a Try again button where it helps.
 
+## Screener
+
+The query engine driven by a filter form instead of a question (`/screener`, `components/screener/`, `lib/query/screener.ts`). No AI calls.
+
+- **Filters.** Universe (all, crypto, stocks), sectors, price change with its window, 24h volume, liquidity, FDV, market cap, pool age (`6h`, `2d`), buy or sell pressure, holders, top-10 share, safety score, vs stock price (stocks only), sort, order and 10 or 25 results. Amounts take `250K`, `1.5M` or `-10`.
+- **Per route.** Fields the current data route can't answer are disabled with the reason (e.g. pool age with a sector filter, FDV for stocks), and the change windows and sorts offered follow the route, so the form only builds filters the engine can run.
+- **Validation.** `filtersFromForm` reads the typed values; unreadable or inverted ranges are marked at the field and nothing runs. The rest goes through `validateFilters`, like every Ask query.
+- **URL state.** Run screen puts the filters in `f=`, the same encoding as Ask, so each screen is a link to share or bookmark; opening one fills the form back (`formFromFilters`). Reset clears it.
+- **Presets.** Fresh pools with buy pressure, AI tokens up today, Liquid large caps, Stocks below their close and Memes with safety 70+. Each is an `f=` link, and the active one is marked.
+
 ## Tokenized Stocks Radar
 
 `/stocks` compares tokenized stocks and ETFs on Solana with the real stock price.
