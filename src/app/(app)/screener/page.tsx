@@ -58,7 +58,7 @@ function ScreenerShell({ filters, issues = [], loading = false }: { filters: Que
       {loading ? (
         <ScreenerResultsSkeleton />
       ) : (
-        <Suspense key={key} fallback={<ScreenerResultsSkeleton />}>
+        <Suspense key={`results:${key}`} fallback={<ScreenerResultsSkeleton />}>
           <ScreenerResults filters={current} issues={issues} />
         </Suspense>
       )}

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CloseIcon } from "@/components/icons";
+import { filterChips } from "@/lib/query/chips";
 import {
   changeWindows,
   fieldAvailability,
@@ -47,6 +49,20 @@ export function ScreenerForm({ filters }: { filters: QueryFilters }) {
   const router = useRouter();
   const [form, setForm] = useState<Form>(() => formFromFilters(filters));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Phones: the form is a bottom sheet behind a "Filters" bar.
+  const [sheet, setSheet] = useState(false);
+  const active = filterChips(filters).filter((c) => c.field !== "sort");
+
+  useEffect(() => {
+    if (!sheet) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [sheet]);
   const route = routeOf(form);
   const off = fieldAvailability(route);
   const windows = changeWindows(route);
@@ -62,6 +78,7 @@ export function ScreenerForm({ filters }: { filters: QueryFilters }) {
     const r = filtersFromForm(form);
     setErrors(r.fieldErrors);
     if (!r.filters) return;
+    setSheet(false);
     router.push(`/screener?f=${encodeURIComponent(encodeFilters(r.filters))}`, { scroll: false });
   }
 
@@ -115,9 +132,45 @@ export function ScreenerForm({ filters }: { filters: QueryFilters }) {
   };
 
   const hasErrors = Object.keys(errors).length > 0;
+  const actions = (
+    <>
+      <Link href="/screener" scroll={false} className="rounded-lg px-3 py-2 text-[13px] text-muted hover:text-foreground">
+        Reset
+      </Link>
+      <button type="submit" className="btn-primary !px-4 !py-2 !text-[13px]">
+        Run screen
+      </button>
+    </>
+  );
 
   return (
-    <form onSubmit={submit} className="card p-3.75 sm:p-6" aria-label="Screener filters">
+    <>
+    <button
+      type="button"
+      onClick={() => setSheet(true)}
+      aria-haspopup="dialog"
+      aria-expanded={sheet}
+      className="card flex w-full items-center gap-3 px-3.75 py-3 text-left md:hidden"
+    >
+      <span className="text-[14px] font-medium">Filters</span>
+      {active.length > 0 && <span className="num rounded-md bg-surface-3 px-1.5 text-[12px] text-foreground">{active.length}</span>}
+      <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{active.length ? active.map((c) => c.label).join(", ") : "None: busiest tokens"}</span>
+      <span className="text-[13px] text-accent">Edit</span>
+    </button>
+    {sheet && <button type="button" aria-label="Close filters" onClick={() => setSheet(false)} className="fade-in fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden" />}
+    <form
+      onSubmit={submit}
+      aria-label="Screener filters"
+      role={sheet ? "dialog" : undefined}
+      aria-modal={sheet ? true : undefined}
+      className={`card p-3.75 sm:p-6 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:max-h-[88dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:bg-surface max-md:pt-0 max-md:pb-0 ${sheet ? "" : "max-md:hidden"}`}
+    >
+      <div className="sticky top-0 z-10 -mx-3.75 mb-1 flex items-center justify-between border-b border-border bg-surface px-3.75 py-3 md:hidden">
+        <span className="text-[15px] font-medium">Filters</span>
+        <button type="button" onClick={() => setSheet(false)} aria-label="Close filters" className="grid size-8 place-items-center rounded-lg text-muted hover:text-foreground">
+          <CloseIcon size={16} />
+        </button>
+      </div>
       <div className="grid gap-x-6 gap-y-5 lg:grid-cols-3">
         <fieldset className="min-w-0 space-y-3.5">
           <legend className="mb-3 text-[13px] font-medium text-foreground">Tokens</legend>
@@ -271,20 +324,15 @@ export function ScreenerForm({ filters }: { filters: QueryFilters }) {
             ))}
           </select>
         </label>
-        <div className="ml-auto flex items-center gap-2">
-          <Link href="/screener" scroll={false} className="rounded-lg px-3 py-2 text-[13px] text-muted hover:text-foreground">
-            Reset
-          </Link>
-          <button type="submit" className="btn-primary !px-4 !py-2 !text-[13px]">
-            Run screen
-          </button>
-        </div>
+        <div className="ml-auto flex items-center gap-2 max-md:hidden">{actions}</div>
       </div>
       {hasErrors && (
         <p role="alert" className="mt-2.5 text-xs text-warn">
           Fix the highlighted {Object.keys(errors).length === 1 ? "field" : "fields"} to run the screen.
         </p>
       )}
+      <div className="sticky bottom-0 -mx-3.75 mt-4 flex items-center justify-end gap-2 border-t border-border bg-surface px-3.75 py-3 md:hidden">{actions}</div>
     </form>
+    </>
   );
 }

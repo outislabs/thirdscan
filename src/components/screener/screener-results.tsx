@@ -7,8 +7,8 @@ import { ResultsCard } from "@/components/ask/results-card";
 import { ResultsTableSkeleton } from "@/components/ask/results-table";
 import { AskRateLimitedError, withQueryBudget } from "@/lib/ai/ask";
 import { runQuery } from "@/lib/query/execute";
-import { resortFilters } from "@/lib/query/screener";
-import { canonicalKey, encodeFilters, type QueryFilters, type SortKey } from "@/lib/query/schema";
+import { resortFilters, sortOptions } from "@/lib/query/screener";
+import { canonicalKey, encodeFilters, routeOf, SORT_LABELS, type QueryFilters, type SortKey } from "@/lib/query/schema";
 import type { QueryResult } from "@/lib/query/types";
 import { clientIp } from "@/lib/rate-limit";
 
@@ -56,6 +56,7 @@ export async function ScreenerResults({ filters, issues }: { filters: QueryFilte
           ))}
         </ul>
       )}
+      {result.rows.length > 1 && <MobileSort filters={filters} sortHref={sortHref} />}
       <ResultsCard
         result={result}
         filters={filters}
@@ -79,6 +80,36 @@ export async function ScreenerResults({ filters, issues }: { filters: QueryFilte
         }
       />
     </div>
+  );
+}
+
+const SHORT: Partial<Record<SortKey, string>> = { volume: "Volume", change: "Change", vs_close: "Vs stock", market_cap: "Mkt cap", fdv: "FDV", newest: "Newest", pressure: "Pressure" };
+
+/** Phones have no column headers, so the sorts are a row of chips; the active one flips direction. */
+function MobileSort({ filters, sortHref }: { filters: QueryFilters; sortHref: (key: SortKey) => string | null }) {
+  const keys = sortOptions(routeOf(filters)).filter((k) => k !== "pressure" || filters.pressure);
+  return (
+    <nav aria-label="Sort results" className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:hidden">
+      <span className="shrink-0 pr-1 text-xs text-subtle">Sort</span>
+      {keys.map((k) => {
+        const href = sortHref(k);
+        const on = filters.sort.key === k;
+        const label = SHORT[k] ?? SORT_LABELS[k][0].toUpperCase() + SORT_LABELS[k].slice(1);
+        const arrow = on ? ((filters.sort.dir === "desc") !== (k === "newest") ? " ↓" : " ↑") : "";
+        const cls = `shrink-0 rounded-md border px-2.5 py-1 text-[12px] whitespace-nowrap ${on ? "border-white/25 bg-surface-3 text-foreground" : "border-border-strong text-muted"}`;
+        return href ? (
+          <Link key={k} href={href} scroll={false} aria-current={on ? "true" : undefined} className={cls}>
+            {label}
+            {arrow}
+          </Link>
+        ) : (
+          <span key={k} className={cls}>
+            {label}
+            {arrow}
+          </span>
+        );
+      })}
+    </nav>
   );
 }
 

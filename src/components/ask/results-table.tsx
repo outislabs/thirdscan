@@ -94,6 +94,13 @@ function SortHeader({
   );
 }
 
+/** Phones show one figure under the change: what the results are sorted by, when it isn't volume or change. */
+const SORT_LINE: Partial<Record<SortKey, (r: ResultRow) => string>> = {
+  liquidity: (r) => `${formatUsdCompact(r.liquidityUsd)} liq`,
+  fdv: (r) => `${formatUsdCompact(r.fdvUsd)} FDV`,
+  market_cap: (r) => `${formatUsdCompact(r.marketCapUsd)} mcap`,
+};
+
 function TokenCell({ row }: { row: ResultRow }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
@@ -178,8 +185,10 @@ export function ResultsTable({ rows, filters, sortHref }: { rows: ResultRow[]; f
       <ul className="divide-y divide-border md:hidden">
         {rows.map((r, i) => {
           const sector = sectorOf(r);
-          const extra =
-            col === "pressure" || col === "age" ? (
+          const sortedBy = SORT_LINE[filters.sort.key]?.(r);
+          const extra = sortedBy ? (
+            <span className="num">{sortedBy}</span>
+          ) : col === "pressure" || col === "age" ? (
               <ContextCell col={col} row={r} f={filters} />
             ) : col === "vs_close" ? (
               <span className="num">{formatPercent(r.vsClosePct)} vs stock</span>
@@ -197,7 +206,7 @@ export function ResultsTable({ rows, filters, sortHref }: { rows: ResultRow[]; f
                 </span>
                 <span className="shrink-0 text-right text-[13px]">
                   <Change value={col === "vs_close" ? r.vsClosePct : (r.change?.pct ?? null)} className="block" />
-                  <span className="block text-xs text-muted">{col === "vs_close" ? <span className="num">{formatUsdCompact(r.volume24hUsd)} vol</span> : extra}</span>
+                  <span className="block text-xs text-muted">{col === "vs_close" && !sortedBy ? <span className="num">{formatUsdCompact(r.volume24hUsd)} vol</span> : extra}</span>
                 </span>
                 <SafetyBadge score={r.safety?.score ?? null} />
               </Link>

@@ -228,6 +228,7 @@ The query engine driven by a filter form instead of a question (`/screener`, `co
 - **Presets.** Fresh pools with buy pressure, AI tokens up today, Liquid large caps, Stocks below their close and Memes with safety 70+. Each is an `f=` link, and the active one is marked.
 - **Results.** The query engine on the URL's filters (`runQuery`, cached 10 minutes per filter set; counted against the per-visitor query limit of 30 a minute and 300 a day). With no filters it shows the busiest tokens. The table, match count and "How this ran" are the ones Ask uses (`ResultsCard`).
 - **Sortable columns.** Change, liquidity, volume, safety and the context column (pressure, pool age, FDV, market cap, vs stock) are links when the route can sort by them: a new column sorts highest first, the active one flips (`resortFilters`).
+- **Phones.** The form becomes a bottom sheet behind a "Filters" bar that shows how many filters are on and what they are; the sheet scrolls with Reset and Run screen pinned to its foot, and closes on Escape, the backdrop or a run. Without column headers, the sorts are a row of chips above the list (the active one flips direction), and each row's second figure is what the screen is sorted by (liquidity, FDV or market cap) instead of volume. Ask's phone list shows the same.
 - **Links with Ask.** Ask's results have "Open in Screener" (the same filters in the form), and the Screener has "Open in Ask" (`/ask?f=…`, chips with no AI parse) and a link to ask in plain English.
 
 ## Tokenized Stocks Radar
