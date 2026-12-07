@@ -162,7 +162,7 @@ function Summary({ counts, filters }: { counts: SignalCounts; filters: SignalFil
 
 function FilterBar({ filters }: { filters: SignalFilters }) {
   return (
-    <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_88%,transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]">
+    <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,#000_88%,transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]">
       <nav className="seg shrink-0" aria-label="Category">
         {CATEGORY_FILTERS.map((c) => (
           <Link
