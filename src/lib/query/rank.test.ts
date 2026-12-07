@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOUR, NOW, ago, pool } from "@/lib/signals/test-fixtures";
 import type { SectorMember } from "@/lib/sectors/sectors";
-import { applyFilters, buyerShare, collapseCopycats, strongSide, isRealPool, megafilterParams, poolPages, rankSectorMembers, rowsFromPools, sortRows } from "./rank";
+import { applyFilters, buyerShare, collapseCopycats, strongSide, isRealPool, megafilterParams, needsMorePages, poolPages, rankSectorMembers, rowsFromPools, sortRows } from "./rank";
 import { validateFilters } from "./schema";
 import type { ResultRow } from "./types";
 
@@ -69,6 +69,21 @@ describe("megafilterParams", () => {
     expect(megafilterParams(q({ sort: { key: "newest" } }), "solana", 1).sort).toBe("pool_created_at_desc");
     expect(megafilterParams(q({ sort: { key: "trending" } }), "solana", 1).sort).toBe("h6_trending");
     expect(megafilterParams(q({ sort: { key: "market_cap" } }), "solana", 1).sort).toBe("h24_volume_usd_desc");
+  });
+
+  it("ranks highest liquidity and FDV from the busiest pools, lowest via the API", () => {
+    expect(megafilterParams(q({ sort: { key: "liquidity", dir: "desc" } }), "solana", 1).sort).toBe("h24_volume_usd_desc");
+    expect(megafilterParams(q({ sort: { key: "fdv", dir: "desc" } }), "solana", 1).sort).toBe("h24_volume_usd_desc");
+    expect(megafilterParams(q({ sort: { key: "liquidity", dir: "asc" } }), "solana", 1).sort).toBe("reserve_in_usd_asc");
+    expect(poolPages(q({ sort: { key: "liquidity", dir: "desc" } }))).toBe(3);
+  });
+
+  it("tops up pages only while rows are short, the last page was full and under the cap", () => {
+    const f = q({ limit: 10 });
+    expect(needsMorePages(3, f, 1, 20)).toBe(true);
+    expect(needsMorePages(10, f, 1, 20)).toBe(false);
+    expect(needsMorePages(3, f, 1, 12)).toBe(false);
+    expect(needsMorePages(3, f, 6, 20)).toBe(false);
   });
 
   it("scans more pages for filters only we can apply", () => {

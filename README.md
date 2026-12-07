@@ -196,7 +196,9 @@ The home page (`/`) is a summary of what's happening on Solana now. Everything o
 - **Noise guards.** Pools need $10K liquidity (unless the question sets liquidity), at least 10 sells in 24 h, 24 h volume of at least 1% of liquidity, and no more liquidity than FDV. When price change matters, pools younger than the window are left out because their change is since launch. Copycats (several tokens with one symbol) collapse to the first. Stablecoins, liquid staking tokens and majors aren't results.
 - **Safety** is computed only for the top 10 results (3 calls per token, each score cached 1 h). With a safety minimum or sort, the first 15 matches are scored. If the month's CoinGecko pace is above 80% of the budget, that drops to 5 (+5).
 - **Caching.** Identical filter sets are cached for 10 minutes (`runQuery`).
-- **Cost.** 1–3 CoinGecko calls per query with safety cached (6 for pressure), up to ~36 with nothing cached.
+- **Top-up.** The busiest pools are mostly SOL, stablecoin and LST pairs, which aren't results, so one page of 20 can leave 3 tokens. While a pool query has fewer rows than its limit and the last page was full, it fetches two more pages, up to 6 (`needsMorePages`).
+- **Highest liquidity or FDV** is ranked from the busiest pools rather than the megafilter's own order: its deepest pools by raw numbers are lookalike tokens with fake liquidity (none of the top 200 passed the noise guards when checked in Dec 2026). Lowest first still uses the API's order.
+- **Cost.** 1–6 CoinGecko calls per query with safety cached (6 for pressure), up to ~36 with nothing cached.
 
 ## Ask Thirdscan
 

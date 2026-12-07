@@ -23,7 +23,10 @@ import {
   MIN_POOL_LIQUIDITY_USD,
   needsMatureChange,
   PRESSURE_SHARE,
+  MAX_TOPUP_PAGES,
+  needsMorePages,
   poolPages,
+  sortsBusiest,
   rankSectorMembers,
   rowsFromPools,
   rowsFromSector,
@@ -137,26 +140,37 @@ async function memberIndex(deps: QueryDeps, waitMs?: number) {
 
 async function poolRoute(f: QueryFilters, deps: QueryDeps, now: number, notes: string[]): Promise<ResultRow[]> {
   const { onchainId } = getNetwork(network);
-  const pages = poolPages(f);
-  const [index, ...results] = await Promise.all([
-    memberIndex(deps, LABEL_WAIT_MS),
-    ...Array.from({ length: pages }, (_, i) => deps.megafilter(megafilterParams(f, onchainId, i + 1))),
-  ]);
-  const pools = (results as PoolRow[][]).flat();
+  const planned = poolPages(f);
+  const fetchPages = (from: number, count: number) =>
+    Promise.all(Array.from({ length: count }, (_, i) => deps.megafilter(megafilterParams(f, onchainId, from + i))));
+  const [index, first] = await Promise.all([memberIndex(deps, LABEL_WAIT_MS), fetchPages(1, planned)]);
+  const pools = first.flat();
+  const sectorOf = (a: string) => index?.sectorOf.get(a) ?? null;
+  let fetched = planned;
+  let lastPageSize = first.at(-1)?.length ?? 0;
+  let rows = applyFilters(rowsFromPools(pools, f, sectorOf, now), f, index?.stocks);
+  // Top up two pages at a time while filtering leaves too few rows.
+  while (needsMorePages(rows.length, f, fetched, lastPageSize)) {
+    const more = await fetchPages(fetched + 1, Math.max(1, Math.min(2, MAX_TOPUP_PAGES - fetched)));
+    fetched += more.length;
+    lastPageSize = more.at(-1)?.length ?? 0;
+    pools.push(...more.flat());
+    rows = applyFilters(rowsFromPools(pools, f, sectorOf, now), f, index?.stocks);
+  }
   notes.push(
     f.liquidityUsd
       ? "Only pools with real two-way trading."
       : `Only pools with at least ${compact.format(MIN_POOL_LIQUIDITY_USD)} liquidity and real two-way trading.`,
   );
+  if (sortsBusiest(f)) notes.push(`Ranked by ${f.sort.key === "fdv" ? "FDV" : "liquidity"} among the ${fetched * 20} busiest pools: the deepest pools by raw numbers are mostly lookalike tokens with fake liquidity.`);
   if (f.pressure) {
     notes.push(
-      `Ranked by ${f.pressure.side === "buy" ? "buyers'" : "sellers'"} share of unique wallets over the last ${f.pressure.window === "1h" ? "hour" : "24 hours"}, among the ${pages * 20} busiest pools with at least 100 trades. "Strong" means ${PRESSURE_SHARE}% or more.`,
+      `Ranked by ${f.pressure.side === "buy" ? "buyers'" : "sellers'"} share of unique wallets over the last ${f.pressure.window === "1h" ? "hour" : "24 hours"}, among the ${fetched * 20} busiest pools with at least 100 trades. "Strong" means ${PRESSURE_SHARE}% or more.`,
     );
   }
   if (needsMatureChange(f)) notes.push(`Pools younger than ${changeWindowOf(f) === "24h" ? "a day" : changeWindowOf(f)} are left out: their change is since launch.`);
   if (!index) notes.push(f.universe === "crypto" ? "Sector data is loading, so stock tokens may appear and sectors aren't labelled." : "Sector data is loading, so sectors aren't labelled.");
-  const rows = rowsFromPools(pools, f, (a) => index?.sectorOf.get(a) ?? null, now);
-  return applyFilters(rows, f, index?.stocks);
+  return rows;
 }
 
 async function sectorRoute(f: QueryFilters, deps: QueryDeps, notes: string[]): Promise<ResultRow[]> {

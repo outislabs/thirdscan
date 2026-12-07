@@ -23,6 +23,12 @@ export const PRESSURE_SHARE = SIGNALS_CONFIG.pressure.severity[0] * 100;
 export const PRESSURE_MIN_TRADES = SIGNALS_CONFIG.pressure.minH1Trades;
 /** Megafilter pages per query (20 pools each). */
 export const MAX_POOL_PAGES = 3;
+/**
+ * Pages a pool query may grow to when filtering leaves fewer rows than the
+ * limit: the busiest pools are mostly SOL, stablecoin and LST pairs that
+ * aren't results, so one page can yield 3 tokens.
+ */
+export const MAX_TOPUP_PAGES = 6;
 /** Pressure questions rank the busiest 120 pools by buy (or sell) share, so there's always an answer. */
 export const PRESSURE_POOL_PAGES = 6;
 /** Sector members looked up per query, by market cap (30 per call, so 5 calls). */
@@ -61,10 +67,22 @@ function rangeParams(prefix: string, r: Range | undefined): Params {
 export function poolPages(f: QueryFilters): number {
   if (f.pressure) return PRESSURE_POOL_PAGES;
   const postFiltered = Boolean(f.pressure || f.marketCapUsd || f.minSafety !== undefined || f.universe === "crypto");
-  const clientSort = ["market_cap", "safety", "pressure"].includes(f.sort.key);
+  const clientSort = ["market_cap", "safety", "pressure"].includes(f.sort.key) || sortsBusiest(f);
   // One token can have several pools on a page, so ask for ~1.4× the limit.
   const base = Math.ceil((f.limit * 1.4) / 20);
   return Math.min(Math.max(base + (postFiltered || clientSort ? 2 : 0), 1), MAX_POOL_PAGES);
+}
+
+/**
+ * Highest liquidity or FDV first is ranked here from the busiest pools: the
+ * megafilter's own top by reserve or FDV is lookalike tokens with fake
+ * liquidity (none of 200 pools survived the noise guards in Dec 2026).
+ */
+export const sortsBusiest = (f: QueryFilters) => (f.sort.key === "liquidity" || f.sort.key === "fdv") && f.sort.dir === "desc";
+
+/** Whether to fetch more pages: too few rows so far, the last page was full, and the cap isn't reached. */
+export function needsMorePages(rows: number, f: QueryFilters, fetched: number, lastPageSize: number): boolean {
+  return rows < f.limit && lastPageSize >= 20 && fetched < MAX_TOPUP_PAGES;
 }
 
 /** `/onchain/pools/megafilter` parameters for page `page` (Solana only). */
@@ -95,6 +113,7 @@ export function megafilterParams(f: QueryFilters, onchainId: string, page: numbe
 
 function megafilterSort(f: QueryFilters): string {
   const { key, dir } = f.sort;
+  if (sortsBusiest(f)) return "h24_volume_usd_desc";
   switch (key) {
     case "volume":
       return `h24_volume_usd_${dir}`;

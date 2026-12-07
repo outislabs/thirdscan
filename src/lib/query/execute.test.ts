@@ -63,6 +63,24 @@ describe("executeQuery: pools", () => {
     expect(r.notes).toContain("Only pools with at least $10K liquidity and real two-way trading.");
   });
 
+  it("tops up pages while majors leave too few rows, up to the cap", async () => {
+    const calls: number[] = [];
+    const d = deps({
+      megafilter: async (params: Record<string, unknown>) => {
+        const page = Number(params.page ?? 1);
+        calls.push(page);
+        // 20 pools a page, only 2 of them real tokens; the rest SOL pairs.
+        return Array.from({ length: 20 }, (_, i) => pool({ baseToken: i < 2 ? token(`P${page}x${i}`) : { ...token(`S${page}x${i}`), symbol: "SOL" } }));
+      },
+    });
+    const r = await executeQuery(q({ limit: 10 }), d);
+    expect(calls).toEqual([1, 2, 3, 4, 5]);
+    expect(r.rows).toHaveLength(10);
+    const capped = await executeQuery(q({ limit: 25 }), deps({ megafilter: d.megafilter }));
+    expect(Math.max(...calls)).toBe(6);
+    expect(capped.rows).toHaveLength(12);
+  });
+
   it("labels sectors and leaves out tokenized stocks for crypto-only questions", async () => {
     const d = deps({ megafilter: async () => [pool({ baseToken: token("M1") }), pool({ baseToken: token("NVDAX") })] });
     const r = await executeQuery(q({ universe: "crypto" }), d);

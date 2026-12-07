@@ -210,9 +210,9 @@ export const SCREENER_PRESETS: ScreenerPreset[] = [
     sectors: ["ai"],
     priceChange: { window: "24h", min: 0 },
   }),
-  preset("liquid-large", "Liquid large caps", "Tokens with $1M+ liquidity and a $100M+ FDV, deepest first.", {
-    liquidityUsd: { min: 1_000_000 },
-    fdvUsd: { min: 100_000_000 },
+  preset("liquid-large", "Liquid large caps", "Tokens with $500K+ liquidity and a $50M+ FDV, deepest first.", {
+    liquidityUsd: { min: 500_000 },
+    fdvUsd: { min: 50_000_000 },
     sort: { key: "liquidity", dir: "desc" },
   }),
   preset("stocks-below", "Stocks below their close", "Tokenized stocks trading under the stock's last close, furthest first.", {
