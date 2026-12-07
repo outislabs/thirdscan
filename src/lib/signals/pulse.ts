@@ -6,6 +6,7 @@ import { lastGoodCache } from "@/lib/last-good";
 import { isMissingTable, SupabaseNotConfiguredError } from "@/lib/supabase/server";
 import type { SignalRuns } from "./stats";
 import { countSignalsSince, listSignals, READ_TIMEOUT_MS, readRuns, type SignalCounts } from "./store";
+import { FEED_FETCH } from "./feed";
 import type { Signal } from "./types";
 
 /**
@@ -18,6 +19,7 @@ import type { Signal } from "./types";
  * error.
  */
 
+/** Signals the AI brief reads. The Pulse feed reads FEED_FETCH and compacts them to 8 rows. */
 export const FEED_PAGE_SIZE = 20;
 
 export interface PulseData {
@@ -49,7 +51,7 @@ export const loadPulse = cache(async (): Promise<PulseResult> => {
         const [runs, counts24h, signals] = await Promise.all([
           readRuns({ timeoutMs }),
           countSignalsSince(now - 24 * 3_600_000, { timeoutMs }),
-          listSignals({ limit: FEED_PAGE_SIZE, timeoutMs }),
+          listSignals({ limit: FEED_FETCH, timeoutMs }),
         ]);
         return { runs, counts24h, signals };
       },

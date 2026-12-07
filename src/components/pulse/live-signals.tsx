@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SignalRow } from "@/components/signals/signal-row";
 import { formatAge } from "@/lib/format";
+import { compactFeed, FEED_FETCH } from "@/lib/signals/feed";
 import type { Signal, SignalCategory } from "@/lib/signals/types";
 
 const FILTERS: { id: "all" | Exclude<SignalCategory, "market">; label: string }[] = [
@@ -16,12 +17,12 @@ const FILTERS: { id: "all" | Exclude<SignalCategory, "market">; label: string }[
 type FilterId = (typeof FILTERS)[number]["id"];
 
 const POLL_MS = 30_000;
-const LIMIT = 20;
 
 const isFilter = (v: string | null): v is FilterId => FILTERS.some((f) => f.id === v);
 
 /**
- * Live signal feed. Starts from the server-rendered newest signals, then polls
+ * Live signal feed, compacted to 8 rows (`compactFeed`: small new pools
+ * folded per hour, only the newest off-hours digest). Starts from the server-rendered newest signals, then polls
  * /api/signals every 30s while the tab is visible (that request also nudges
  * detection if the cron job is late). New rows fade in. The filter is kept in
  * the URL (?feed=risk) so it can be linked. If storage is slow, the server
@@ -43,7 +44,7 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
   const load = useCallback(async (f: FilterId, signal?: AbortSignal) => {
     setStatus((s) => (s === "error" ? s : "loading"));
     try {
-      const res = await fetch(`/api/signals?category=${f}&limit=${LIMIT}`, { signal, cache: "no-store" });
+      const res = await fetch(`/api/signals?category=${f}&limit=${FEED_FETCH}`, { signal, cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as { signals: Signal[]; stale: string | null };
       setStaleSince(body.stale ? Date.parse(body.stale) : null);
@@ -85,7 +86,8 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
     router.replace(qs ? `/pulse?${qs}#signals` : "/pulse#signals", { scroll: false });
   }
 
-  const list = byFilter[filter];
+  const raw = byFilter[filter];
+  const list = raw && compactFeed(raw);
 
   return (
     <section id="signals" aria-labelledby="signals-title" className="card scroll-mt-24 overflow-hidden">
