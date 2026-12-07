@@ -89,3 +89,19 @@ describe("summary input", () => {
     expect(i.safety.score).toMatch(/\/100$/);
   });
 });
+
+describe("capSentences", () => {
+  it("keeps at most four sentences, without splitting decimals or prices", async () => {
+    const { capSentences } = await import("./token-summary");
+    const five = "It trades at $0.2317. Volume is $3.3M. Liquidity is 1.6M. The checks pass. That is no guarantee.";
+    expect(capSentences(five, 4)).toBe("It trades at $0.2317. Volume is $3.3M. Liquidity is 1.6M. The checks pass.");
+    expect(capSentences(GOOD, 4)).toBe(GOOD);
+  });
+
+  it("is applied to Claude's answer", async () => {
+    const long = `${GOOD} It is also traded on Raydium. Little else is known.`;
+    const out = await generateTokenSummary(input(), fakeClient({ content: [{ type: "text", text: long } as Anthropic.TextBlock] }));
+    expect(out.split(/(?<=\.)\s+(?=[A-Z])/)).toHaveLength(4);
+    expect(SYSTEM_PROMPT).toContain("3 or 4 plain-English sentences");
+  });
+});

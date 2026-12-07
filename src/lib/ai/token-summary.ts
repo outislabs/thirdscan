@@ -22,7 +22,7 @@ const MAX_CHARS = 900;
 // Frozen system prompt: no per-request values in here.
 export const SYSTEM_PROMPT = `You write short, neutral summaries of crypto tokens for a market data website.
 
-Write 3 to 5 plain-English sentences, under 110 words in total, as a single paragraph. No markdown, headings, bullet points, emojis, or links.
+Write 3 or 4 plain-English sentences, under 90 words in total, as a single paragraph. No markdown, headings, bullet points, emojis, or links.
 
 Cover, in this order:
 1. What the token is, based on its name, categories and description. If that's unclear, say little is known about it.
@@ -73,5 +73,18 @@ export async function generateTokenSummary(
   if (/^\s*(#{1,6}\s|[-*•]\s|\d+[.)]\s)/m.test(raw) || /```|\*\*/.test(raw)) {
     throw new SummaryRejectedError("format");
   }
-  return text;
+  return capSentences(text, MAX_SENTENCES);
+}
+
+/** The summary is 3-4 sentences; anything past the fourth is cut. */
+export const MAX_SENTENCES = 4;
+
+/**
+ * The first `max` sentences. A sentence ends at ".", "!" or "?" followed by
+ * a space and a capital letter, digit, quote or "$", so decimals ("$0.2317")
+ * and abbreviations mid-sentence don't split.
+ */
+export function capSentences(text: string, max: number): string {
+  const parts = text.split(/(?<=[.!?])\s+(?=[A-Z0-9"'“$(])/);
+  return parts.length <= max ? text : parts.slice(0, max).join(" ");
 }

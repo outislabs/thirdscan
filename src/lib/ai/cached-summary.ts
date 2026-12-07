@@ -60,7 +60,7 @@ const cachedSummary = unstable_cache(
     const text = await generateTokenSummary(input);
     return { text, generatedAt: new Date().toISOString(), model: SUMMARY_MODEL };
   },
-  ["token-summary-v1"],
+  ["token-summary-v2"],
   { revalidate: SUMMARY_TTL_SECONDS, tags: ["token-summary"] },
 );
 
