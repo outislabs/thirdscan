@@ -8,9 +8,9 @@ import { loadTokenPools, oldestPoolCreatedAt, pickMainPool, type TokenCore } fro
 
 function Stat({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
-    <div className="panel min-w-0 px-4 py-3.5">
+    <div className="panel min-w-0 px-3 py-2.5 sm:px-4 sm:py-3.5">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="num mt-1.5 truncate text-xl font-light tracking-tight">{children}</dd>
+      <dd className="num mt-1 truncate text-lg font-light tracking-tight sm:mt-1.5 sm:text-xl">{children}</dd>
       {hint && <p className="mt-0.5 truncate text-[11px] text-subtle">{hint}</p>}
     </div>
   );
@@ -30,7 +30,7 @@ export async function TokenStats({ network, token, now }: { network: NetworkId; 
 
   return (
     <div className="space-y-3">
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
         {/* Tiles with no data are left out rather than shown as "—". */}
         {token.volume24hUsd !== null && <Stat label="Volume 24h">{formatUsdCompact(token.volume24hUsd)}</Stat>}
         {main?.liquidityUsd != null && (
@@ -58,9 +58,9 @@ export async function TokenStats({ network, token, now }: { network: NetworkId; 
 
 export function StatsSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Loading market stats">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" aria-busy="true" aria-label="Loading market stats">
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="panel space-y-2.5 px-4 py-4">
+        <div key={i} className="panel space-y-2.5 px-3 py-3 sm:px-4 sm:py-4">
           <Skeleton className="h-2.5 w-16" />
           <Skeleton className="h-5 w-24" />
         </div>

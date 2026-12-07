@@ -59,20 +59,20 @@ export default async function TokenPage({ params }: PageProps<"/token/[address]"
   const now = await requestNow();
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[150px_minmax(0,1fr)] xl:gap-8">
+    <div className="grid gap-4 sm:gap-6 xl:grid-cols-[150px_minmax(0,1fr)] xl:gap-8">
       <aside className="hidden xl:block">
         <ReportIndex sections={SECTIONS} />
       </aside>
 
-      <div className="min-w-0 space-y-8">
+      <div className="min-w-0 space-y-5 sm:space-y-8">
         <section className="card min-w-0 p-3.75 sm:p-6" aria-label="Overview">
           <TokenHeader network={network} token={token} />
-          <div className="mt-5">
+          <div className="mt-4 sm:mt-5">
             <Suspense fallback={<TokenVerdictSkeleton />}>
               <TokenVerdict network={network} token={token} now={now} />
             </Suspense>
           </div>
-          <div className="mt-6 border-t border-border pt-6">
+          <div className="mt-4 border-t border-border pt-4 sm:mt-6 sm:pt-6">
             <Suspense fallback={<StatsSkeleton />}>
               <TokenStats network={network} token={token} now={now} />
             </Suspense>

@@ -131,7 +131,7 @@ Unknown or disabled networks return `404`, invalid params return `400`, and upst
 - **04 Trading:** buy and sell pressure (share of unique wallets, last hour and 24h, summed across the pools where the token is the base token) and the biggest trades in the main pool today. "Large" is 1% of the main pool's liquidity, between $1K and $25K; one extra CoinGecko call, cached 30 s like the other pool data.
 - **05 Holders** and **06 Liquidity** (top pools).
 
-On wide screens a sticky index beside the report shows where you are.
+On wide screens a sticky index beside the report shows where you are. On phones the section subtitles ("why it matters") are hidden, sections sit 20 px apart instead of 32 px, and the stat tiles are denser.
 
 The search box in the nav takes a token name, symbol or contract address. A pasted address goes straight to the token page.
 
