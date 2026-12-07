@@ -85,8 +85,8 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
 
   return (
     <div className="space-y-5">
-      <div className="space-y-3 sm:space-y-4">
-        <section className="card p-5 sm:p-6">
+      <div className="space-y-2.25 sm:space-y-4">
+        <section className="card p-3.75 sm:p-6">
           <p className="label-caps">Where volume is moving</p>
           <p className="mt-3 max-w-[860px] text-[17px] leading-snug tracking-tight sm:text-[19px]">{sectorHeadline(read)}</p>
           <p className="mt-3 text-xs leading-relaxed text-subtle">
@@ -94,7 +94,7 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
             changes are market-cap weighted.
           </p>
         </section>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.25 sm:gap-4 xl:grid-cols-4">
           <StatTile
             label="Volume · 24h"
             value={formatUsdCompact(overview.totalVolume24hUsd)}
@@ -259,7 +259,7 @@ export function SectorRotationSkeleton() {
         <Skeleton className="h-3 w-40" />
         <Skeleton className="h-5 w-full max-w-[720px]" />
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.25 sm:gap-4 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="card space-y-3 px-5 py-4">
             <Skeleton className="h-3 w-24" />
@@ -279,7 +279,7 @@ export function SectorRotationSkeleton() {
       </div>
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {SECTORS.map((s) => (
-          <div key={s.id} className="card space-y-4 p-5">
+          <div key={s.id} className="card space-y-3 p-3.75 sm:space-y-4 sm:p-5">
             <Skeleton className="h-3.5 w-32" />
             <Skeleton className="h-7 w-24" />
             <Skeleton className="h-1.5 w-full" />

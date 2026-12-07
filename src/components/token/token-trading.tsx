@@ -95,7 +95,7 @@ export async function TokenTrading({ network, address, now }: { network: Network
 
   return (
     <section className="card grid overflow-hidden md:grid-cols-2">
-      <div className="space-y-6 p-5 sm:p-6">
+      <div className="space-y-6 p-3.75 sm:p-6">
         <header>
           <h3 className="text-[15px] font-medium tracking-tight">Buy and sell pressure</h3>
           <p className="mt-1 text-xs text-muted">
@@ -105,7 +105,7 @@ export async function TokenTrading({ network, address, now }: { network: Network
         <PressureRow label="Last hour" a={activity.h1} />
         <PressureRow label="Last 24 hours" a={activity.h24} />
       </div>
-      <div className="border-t border-border p-5 sm:p-6 md:border-t-0 md:border-l">
+      <div className="border-t border-border p-3.75 sm:p-6 md:border-t-0 md:border-l">
         <header>
           <h3 className="text-[15px] font-medium tracking-tight">Large trades · 24h</h3>
           <p className="mt-1 text-xs text-muted">

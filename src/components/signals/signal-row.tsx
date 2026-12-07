@@ -107,7 +107,7 @@ export function SignalRow({
     <li className={fresh ? "fade-in" : undefined}>
       <Link
         href={s.link}
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 transition-colors hover:bg-surface-2/60 sm:grid-cols-[150px_minmax(0,1fr)_auto_minmax(44px,auto)] sm:px-6"
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-3.75 py-2.75 transition-colors sm:gap-x-4 sm:gap-y-2 sm:py-3.5 hover:bg-surface-2/60 sm:grid-cols-[150px_minmax(0,1fr)_auto_minmax(44px,auto)] sm:px-6"
       >
         <span className="col-span-2 sm:col-span-1">
           <TypeBadge signal={s} />

@@ -11,10 +11,10 @@ export function StatTile({ label, value, sub, href }: { label: string; value: Re
     </>
   );
   return href ? (
-    <Link href={href} className="card min-w-0 px-4 py-4 transition-colors hover:border-border-strong sm:px-5">
+    <Link href={href} className="card min-w-0 px-3 py-3 transition-colors hover:border-border-strong sm:px-5 sm:py-4">
       {body}
     </Link>
   ) : (
-    <div className="card min-w-0 px-4 py-4 sm:px-5">{body}</div>
+    <div className="card min-w-0 px-3 py-3 sm:px-5 sm:py-4">{body}</div>
   );
 }

@@ -130,7 +130,7 @@ export function PriceChart({ network, pool, token, poolLabel, initialRange, init
   const empty = candles.length === 0;
 
   return (
-    <section className="card p-5 sm:p-6">
+    <section className="card p-3.75 sm:p-6">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-[15px] font-medium tracking-tight">Price chart</h2>

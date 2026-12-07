@@ -48,7 +48,7 @@ export async function SignalHistorySection({ filters }: { filters: SignalFilters
       <Summary counts={counts24h} filters={filters} />
       {!filtered && highlights.length > 0 && (
         <section aria-labelledby="highlights-title" className="card overflow-hidden">
-          <header className="flex items-baseline justify-between gap-3 px-5 pt-5 pb-3 sm:px-6">
+          <header className="flex items-baseline justify-between gap-3 px-3.75 pt-3.75 pb-2.25 sm:px-6 sm:pt-5 sm:pb-3">
             <h2 id="highlights-title" className="text-[15px] font-medium tracking-tight">
               High priority · last 24h
             </h2>
@@ -90,7 +90,7 @@ function Summary({ counts, filters }: { counts: SignalCounts; filters: SignalFil
     { id: "low", label: "low", n: counts.low, bar: "bg-border-strong" },
   ];
   return (
-    <section aria-labelledby="summary-title" className="card px-5 py-5 sm:px-6 sm:py-6">
+    <section aria-labelledby="summary-title" className="card px-3.75 py-3.75 sm:px-6 sm:py-6">
       <h2 id="summary-title" className="label-caps">
         Last 24 hours
       </h2>
@@ -200,7 +200,7 @@ function FilterBar({ filters }: { filters: SignalFilters }) {
 export function SignalHistorySkeleton() {
   return (
     <>
-      <div className="card grid gap-5 px-5 py-5 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8" aria-busy="true" aria-label="Loading summary">
+      <div className="card grid gap-3.75 px-3.75 py-3.75 sm:gap-5 sm:px-6 sm:py-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8" aria-busy="true" aria-label="Loading summary">
         <div className="space-y-3">
           <Skeleton className="h-3 w-24" />
           <Skeleton className="h-8 w-20" />
@@ -214,7 +214,7 @@ export function SignalHistorySkeleton() {
       </div>
       <Skeleton className="h-[34px] w-80" />
       <section className="card overflow-hidden" aria-label="History">
-        <header className="px-5 pt-5 pb-4 sm:px-6">
+        <header className="px-3.75 pt-3.75 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
           <h2 className="text-[15px] font-medium tracking-tight">History</h2>
         </header>
         <FeedRowsSkeleton rows={8} />

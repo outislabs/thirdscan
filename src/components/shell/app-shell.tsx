@@ -121,7 +121,7 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-4 pt-5 pb-10 sm:px-6 lg:px-8 lg:pt-7">
+        <main className="mx-auto w-full max-w-[1400px] px-3 pt-4 pb-8 sm:px-6 sm:pt-5 sm:pb-10 lg:px-8 lg:pt-7">
           {inPage && (
             <div className="mb-5 lg:mb-7">
               <h1 className="text-[22px] leading-tight font-medium tracking-tight lg:text-[26px]">{title}</h1>

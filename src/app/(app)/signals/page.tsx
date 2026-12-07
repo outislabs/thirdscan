@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Signals" };
  */
 export default function SignalsPage({ searchParams }: PageProps<"/signals">) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <Suspense fallback={<SignalHistorySkeleton />}>
         <History searchParams={searchParams} />
       </Suspense>

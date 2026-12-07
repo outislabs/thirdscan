@@ -71,17 +71,21 @@ export async function MarketBriefCard() {
         </span>
       }
     >
-      <p className="text-[17px] leading-snug tracking-tight text-foreground sm:text-[19px]">{brief.lead}</p>
-      <dl className="mt-5 grid gap-2.5 sm:grid-cols-3">
+      <p className="text-[16px] leading-snug tracking-tight text-foreground sm:text-[19px]">{brief.lead}</p>
+      {/* Phones: a compact list (label and value on one line, the note under). From sm: three panels. */}
+      <dl className="mt-3 divide-y divide-border border-y border-border sm:mt-5 sm:grid sm:grid-cols-3 sm:gap-2.5 sm:divide-y-0 sm:border-y-0">
         {brief.stats.map((s) => (
-          <div key={s.id} className="rounded-[14px] border border-border bg-background/80 px-4 py-3.5">
+          <div
+            key={s.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-2.5 sm:block sm:rounded-[14px] sm:border sm:border-border sm:bg-background/80 sm:px-4 sm:py-3.5"
+          >
             <dt className="label-caps truncate text-[10px]">{s.label}</dt>
-            <dd className={`num mt-1.5 text-[17px] leading-tight font-medium sm:text-[19px] ${TONE[s.tone]}`}>{s.value}</dd>
-            <dd className="mt-1 text-xs leading-snug text-muted">{s.note}</dd>
+            <dd className={`num text-[15px] leading-tight font-medium sm:mt-1.5 sm:text-[19px] ${TONE[s.tone]}`}>{s.value}</dd>
+            <dd className="col-span-2 mt-0.5 text-xs leading-snug text-muted sm:mt-1">{s.note}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-[11px] text-subtle">
+      <p className="mt-3 text-[11px] text-subtle sm:mt-4">
         Written by Claude Haiku 5.5 from Thirdscan&apos;s latest signals. Numbers come from the data, not the model.
       </p>
     </Card>
@@ -96,9 +100,9 @@ export function MarketBriefSkeleton() {
           <Skeleton className="h-4.5 w-full" />
           <Skeleton className="h-4.5 w-3/4" />
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid gap-2 sm:mt-5 sm:grid-cols-3 sm:gap-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="space-y-2 rounded-xl border border-accent/10 px-4 py-3.5">
+            <div key={i} className="space-y-2 py-1.5 sm:rounded-xl sm:border sm:border-accent/10 sm:px-4 sm:py-3.5">
               <Skeleton className="h-3 w-24" />
               <Skeleton className="h-5 w-20" />
               <Skeleton className="h-3 w-full" />

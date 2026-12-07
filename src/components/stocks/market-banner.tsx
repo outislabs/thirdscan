@@ -18,8 +18,8 @@ export function MarketBanner({ data }: { data: RadarData }) {
   const wide = s.wideAbove + s.wideBelow;
 
   return (
-    <div className="space-y-3 sm:space-y-4">
-      <section className="card p-5 sm:p-6">
+    <div className="space-y-2.25 sm:space-y-4">
+      <section className="card p-3.75 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
           <span
             className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs ${
@@ -51,7 +51,7 @@ export function MarketBanner({ data }: { data: RadarData }) {
         )}
       </section>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.25 sm:gap-4 xl:grid-cols-4">
         <StatTile
           label={open ? `Off live price ${WIDE_GAP_PCT}%+` : `Off the close ${WIDE_GAP_PCT}%+`}
           value={

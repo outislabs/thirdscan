@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Trending on Solana" };
 
 export default function TokensPage() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <AutoRefresh seconds={TTL.onchain} />
       <Suspense fallback={<TrendingPoolsSkeleton />}>
         <TrendingPools network={DEFAULT_NETWORK} />

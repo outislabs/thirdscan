@@ -65,7 +65,7 @@ export default async function TokenPage({ params }: PageProps<"/token/[address]"
       </aside>
 
       <div className="min-w-0 space-y-8">
-        <section className="card min-w-0 p-5 sm:p-6" aria-label="Overview">
+        <section className="card min-w-0 p-3.75 sm:p-6" aria-label="Overview">
           <TokenHeader network={network} token={token} />
           <div className="mt-5">
             <Suspense fallback={<TokenVerdictSkeleton />}>

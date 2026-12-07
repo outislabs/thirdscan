@@ -283,7 +283,7 @@ export function RadarSkeleton({ rows = 12 }: { rows?: number }) {
         <Skeleton className="h-6 w-64 rounded-full" />
         <Skeleton className="h-5 w-full max-w-[720px]" />
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.25 sm:gap-4 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="card space-y-3 px-5 py-4">
             <Skeleton className="h-3 w-24" />

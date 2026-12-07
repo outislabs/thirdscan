@@ -91,7 +91,7 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
 
   return (
     <section id="signals" aria-labelledby="signals-title" className="card scroll-mt-24 overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-4 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-3.75 pt-3.75 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
         <div className="flex items-center gap-3">
           <h2 id="signals-title" className="text-[15px] font-medium tracking-tight">
             Live signals
@@ -130,7 +130,7 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
       )}
       <Link
         href={filter === "all" ? "/signals" : `/signals?category=${filter}`}
-        className="block border-t border-border px-5 py-3 text-center text-[13px] text-muted transition-colors hover:bg-surface-2/60 hover:text-foreground sm:px-6"
+        className="block border-t border-border px-3.75 py-2.25 text-center sm:py-3 text-[13px] text-muted transition-colors hover:bg-surface-2/60 hover:text-foreground sm:px-6"
       >
         See all signals from the last 14 days
       </Link>

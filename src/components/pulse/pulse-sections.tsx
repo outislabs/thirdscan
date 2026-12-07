@@ -48,10 +48,10 @@ function Updated({ at, now, prefix = "Updated" }: { at: string | null; now: numb
 
 function Tile({ label, value, sub, subClass = "text-muted" }: { label: string; value: ReactNode; sub: ReactNode; subClass?: string }) {
   return (
-    <div className="card min-w-0 px-4 py-4 sm:px-5 sm:py-5">
+    <div className="card min-w-0 px-3 py-3 sm:px-5 sm:py-5">
       <p className="label-caps sm:truncate">{label}</p>
-      <p className="num mt-2.5 text-[26px] leading-none font-medium tracking-tight sm:text-[30px]">{value}</p>
-      <p className={`num mt-2.5 text-xs sm:truncate ${subClass}`}>{sub}</p>
+      <p className="num mt-2 text-[24px] leading-none font-medium tracking-tight sm:mt-2.5 sm:text-[30px]">{value}</p>
+      <p className={`num mt-2 text-xs sm:mt-2.5 sm:truncate ${subClass}`}>{sub}</p>
     </div>
   );
 }
@@ -75,7 +75,7 @@ export async function KpiTiles() {
           : null;
       const band = BAND[ratingForScore(slow?.avgSafety ?? null)];
       return (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.25 sm:gap-4 xl:grid-cols-4">
           <Tile
             label="Tracked DEX volume · 24h"
             value={sectors ? usd.format(sectors.totalVolumeUsd) : "—"}
@@ -112,7 +112,7 @@ export async function KpiTiles() {
 
 export function KpiTilesSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-busy="true" aria-label="Loading key figures">
+    <div className="grid grid-cols-2 gap-2.25 sm:gap-4 xl:grid-cols-4" aria-busy="true" aria-label="Loading key figures">
       {Array.from({ length: 4 }, (_, i) => (
         <div key={i} className="card space-y-3 px-4 py-4 sm:px-5 sm:py-5">
           <Skeleton className="h-3 w-24" />
@@ -136,7 +136,7 @@ export async function SignalsFeed() {
 export function SignalsFeedSkeleton() {
   return (
     <section className="card overflow-hidden" aria-label="Live signals">
-      <header className="flex items-center justify-between px-5 pt-5 pb-4 sm:px-6">
+      <header className="flex items-center justify-between px-3.75 pt-3.75 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
         <h2 className="text-[15px] font-medium tracking-tight">Live signals</h2>
         <Skeleton className="h-8 w-56" />
       </header>

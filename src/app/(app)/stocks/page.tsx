@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Tokenized Stocks Radar" };
 
 export default function StocksPage() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <AutoRefresh seconds={180} />
       <Suspense fallback={<RadarSkeleton />}>
         <StockRadar network={DEFAULT_NETWORK} />

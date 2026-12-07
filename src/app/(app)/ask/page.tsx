@@ -33,7 +33,7 @@ async function Ask({ searchParams }: Pick<PageProps<"/ask">, "searchParams">) {
           <AskResults q={q} f={f} />
         </Suspense>
       ) : (
-        <section className="card space-y-5 p-5 sm:p-6">
+        <section className="card space-y-5 p-3.75 sm:p-6">
           <div>
             <p className="text-[15px] text-foreground">Ask in plain English. Thirdscan turns the question into filters you can edit, runs them on live Solana market data and ranks what matches.</p>
             <p className="mt-1.5 text-sm text-muted">

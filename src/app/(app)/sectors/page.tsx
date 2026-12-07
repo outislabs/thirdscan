@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Sector Rotation" };
 
 export default function SectorsPage() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <AutoRefresh seconds={300} />
       <Suspense fallback={<SectorRotationSkeleton />}>
         <SectorRotation network={DEFAULT_NETWORK} />

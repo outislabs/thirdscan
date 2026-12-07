@@ -139,7 +139,7 @@ export function SignalHistory({
 
   return (
     <section aria-labelledby="history-title" className="card overflow-clip">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 pt-5 pb-4 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3.75 pt-3.75 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
         <h2 id="history-title" className="text-[15px] font-medium tracking-tight">
           History
         </h2>
@@ -176,7 +176,7 @@ export function SignalHistory({
             <div key={d.key} role="group" aria-labelledby={`day-${d.key}`}>
               <h3
                 id={`day-${d.key}`}
-                className="label-caps sticky top-14 z-[1] border-b border-border bg-surface/95 px-5 py-2 backdrop-blur sm:px-6"
+                className="label-caps sticky top-14 z-[1] border-b border-border bg-surface/95 px-3.75 py-2 backdrop-blur sm:px-6"
               >
                 {d.label}
               </h3>

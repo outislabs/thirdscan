@@ -16,9 +16,9 @@ export function Card({
   accent?: boolean;
 }) {
   return (
-    <section className={`${accent ? "card-accent" : "card"} p-5 sm:p-6 ${className}`}>
+    <section className={`${accent ? "card-accent" : "card"} p-3.75 sm:p-6 ${className}`}>
       {(title || action) && (
-        <header className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <header className="mb-3 flex min-h-8 sm:mb-4 flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {title && <h2 className="text-[15px] font-medium tracking-tight">{title}</h2>}
           {action}
         </header>

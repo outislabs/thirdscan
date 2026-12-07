@@ -30,7 +30,7 @@ export function TrendingSummary({ pools, now }: { pools: PoolRow[]; now: number 
   const mood = withChange.length === 0 ? "No 24h changes yet" : up * 2 > withChange.length ? "More up than down" : up * 2 < withChange.length ? "More down than up" : "Evenly split";
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.25 sm:gap-4 xl:grid-cols-4">
       <Tile
         label="Up in 24h"
         value={

@@ -24,14 +24,14 @@ export const metadata: Metadata = { title: "Pulse" };
  */
 export default function PulsePage() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <AutoRefresh seconds={60} />
       <AskBar />
       <Suspense fallback={<KpiTilesSkeleton />}>
         <KpiTiles />
       </Suspense>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 space-y-4">
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-3 sm:space-y-4">
           <Suspense fallback={<MarketBriefSkeleton />}>
             <MarketBriefCard />
           </Suspense>
@@ -39,7 +39,7 @@ export default function PulsePage() {
             <SignalsFeed />
           </Suspense>
         </div>
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-3 sm:space-y-4">
           <Suspense fallback={<SideCardSkeleton title="Sector heatmap" rows={3} />}>
             <SectorHeatmap />
           </Suspense>

@@ -38,7 +38,7 @@ export function Examples({ label = "Try one of these" }: { label?: string }) {
 
 function Notice({ title, children, retry }: { title: string; children?: ReactNode; retry?: string }) {
   return (
-    <section className="card p-5 sm:p-6">
+    <section className="card p-3.75 sm:p-6">
       <p className="flex items-start gap-2.5 text-[15px] text-foreground">
         <AlertIcon size={16} className="mt-0.5 shrink-0 text-warn" />
         {title}
@@ -86,7 +86,7 @@ async function readQuestion(q: string, f: string | undefined, ip: string, self: 
       return {
         ok: false,
         view: (
-          <section className="card space-y-5 p-5 sm:p-6">
+          <section className="card space-y-5 p-3.75 sm:p-6">
             <div>
               <p className="text-[15px] text-foreground">That doesn&apos;t look like a question about Solana tokens.</p>
               <p className="mt-1.5 text-sm text-muted">Ask Thirdscan searches live Solana market data: prices, volume, liquidity, sectors, buy and sell pressure, tokenized stocks and safety scores.</p>
@@ -114,7 +114,7 @@ async function readQuestion(q: string, f: string | undefined, ip: string, self: 
       return {
         ok: false,
         view: (
-          <section className="card space-y-5 p-5 sm:p-6">
+          <section className="card space-y-5 p-3.75 sm:p-6">
             <p className="text-[15px] text-foreground">I couldn&apos;t turn that into a search. Try rephrasing it with what to filter or rank by.</p>
             <Examples label="For example" />
           </section>
@@ -165,7 +165,7 @@ export async function AskResults({ q, f }: { q: string; f: string | undefined })
   const { rows } = result;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <FilterChips question={q} filters={filters} edited={edited} />
 
       {notes.length > 0 && (
@@ -268,14 +268,14 @@ async function AskSummaryCard({ filters, ip }: { filters: QueryFilters; ip: stri
   }
   if (!text) {
     return (
-      <section className="card-accent px-5 py-4 sm:px-6">
+      <section className="card-accent px-3.75 py-3 sm:px-6 sm:py-4">
         {SUMMARY_LABEL}
         <p className="mt-2 text-sm text-muted">{fallback}</p>
       </section>
     );
   }
   return (
-    <section className="card-accent px-5 py-4 sm:px-6 sm:py-5">
+    <section className="card-accent px-3.75 py-3 sm:px-6 sm:py-5">
       {SUMMARY_LABEL}
       <p className="mt-2.5 max-w-[860px] text-[16px] leading-snug tracking-tight text-foreground sm:text-[17px]">{text}</p>
       <p className="mt-2.5 text-[11px] text-subtle">Written by Claude Haiku from the results below; every number is checked against them.</p>
@@ -285,7 +285,7 @@ async function AskSummaryCard({ filters, ip }: { filters: QueryFilters; ip: stri
 
 function SummarySkeleton() {
   return (
-    <section aria-hidden className="card-accent px-5 py-4 sm:px-6 sm:py-5">
+    <section aria-hidden className="card-accent px-3.75 py-3 sm:px-6 sm:py-5">
       {SUMMARY_LABEL}
       <div className="mt-3 space-y-2">
         <div className="skeleton h-4 w-full max-w-[720px]" />
@@ -297,7 +297,7 @@ function SummarySkeleton() {
 
 export function AskResultsSkeleton() {
   return (
-    <div aria-hidden className="space-y-4">
+    <div aria-hidden className="space-y-3 sm:space-y-4">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 text-xs text-subtle">Understood as</span>
         {[96, 120, 110].map((w) => (
