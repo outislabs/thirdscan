@@ -31,7 +31,7 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: "Tools",
     items: [
-      { label: "Ask Thirdscan", href: null },
+      { label: "Ask Thirdscan", href: "/ask" },
       { label: "Signals", href: "/signals" },
     ],
   },

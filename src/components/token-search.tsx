@@ -6,6 +6,8 @@ import { SearchIcon, SparkleIcon } from "@/components/icons";
 import type { TokenSearchResult } from "@/lib/coingecko/normalize";
 import { shortAddress } from "@/lib/format";
 import { DEFAULT_NETWORK, isValidAddress } from "@/lib/networks";
+import { askHref } from "@/lib/query/examples";
+import { looksLikeQuestion } from "@/lib/query/intent";
 
 const DEBOUNCE_MS = 300;
 
@@ -31,15 +33,17 @@ type State =
   | { kind: "error"; message: string };
 
 /**
- * Nav search: paste a Solana contract address to jump straight to its page,
- * or type a name/symbol to pick from suggestions (via /api/search).
+ * Search and Ask in one box (top bar, ⌘K, the Pulse Ask bar): a Solana
+ * contract address jumps to its page; a name or symbol shows token
+ * suggestions (via /api/search) with "Ask Thirdscan" as the last option; a
+ * question goes to /ask, with no token search call.
  */
 export function TokenSearch({
   className = "",
   shortcut = false,
   autoFocus = false,
   variant = "nav",
-  placeholder = "Search tokens or paste an address",
+  placeholder = "Search tokens or ask a question",
   placeholderShort,
 }: {
   className?: string;
@@ -67,6 +71,10 @@ export function TokenSearch({
   const [active, setActive] = useState(-1);
 
   const results = state.kind === "results" ? state.results : [];
+  const trimmed = query.trim();
+  const question = looksLikeQuestion(trimmed);
+  /** Options in the panel: token suggestions, then Ask (index results.length). */
+  const askIndex = question ? 0 : results.length;
 
   // Close on outside click; cancel pending work on unmount.
   useEffect(() => {
@@ -96,11 +104,21 @@ export function TokenSearch({
     return () => document.removeEventListener("keydown", onKey);
   }, [shortcut]);
 
-  function go(address: string) {
+  function reset() {
     setOpen(false);
     setQuery("");
     setState({ kind: "idle" });
+    inputRef.current?.blur();
+  }
+
+  function go(address: string) {
+    reset();
     router.push(`/token/${address}`);
+  }
+
+  function ask(q: string) {
+    reset();
+    router.push(askHref(q));
   }
 
   async function search(q: string) {
@@ -129,8 +147,9 @@ export function TokenSearch({
     if (timerRef.current) clearTimeout(timerRef.current);
     abortRef.current?.abort();
     const q = value.trim();
-    if (q.length < MIN_QUERY || isValidAddress(DEFAULT_NETWORK, q)) {
+    if (q.length < MIN_QUERY || isValidAddress(DEFAULT_NETWORK, q) || looksLikeQuestion(q)) {
       setState({ kind: "idle" });
+      setActive(looksLikeQuestion(q) ? 0 : -1);
       return;
     }
     timerRef.current = setTimeout(() => search(q), DEBOUNCE_MS);
@@ -139,9 +158,13 @@ export function TokenSearch({
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const q = query.trim();
+    if (!q) return;
     if (isValidAddress(DEFAULT_NETWORK, q)) return go(q);
+    if (question || active === askIndex) return ask(q);
     const pick = results[active] ?? results[0];
-    if (pick) go(pick.address);
+    if (pick) return go(pick.address);
+    // Still searching: wait for suggestions (pick Ask explicitly to ask). None found: ask.
+    if (state.kind !== "loading") ask(q);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -150,19 +173,41 @@ export function TokenSearch({
       if (!query) inputRef.current?.blur();
       return;
     }
-    if (!results.length) return;
+    const count = question ? 1 : results.length + 1;
+    if (trimmed.length < MIN_QUERY || isValidAddress(DEFAULT_NETWORK, trimmed)) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setOpen(true);
-      setActive((i) => (i + 1) % results.length);
+      setActive((i) => (i + 1) % count);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setActive((i) => (i <= 0 ? results.length - 1 : i - 1));
+      setActive((i) => (i <= 0 ? count - 1 : i - 1));
     }
   }
 
-  const q = query.trim();
+  const q = trimmed;
   const isAddress = isValidAddress(DEFAULT_NETWORK, q);
+  const askOption = (
+    <li
+      id={`${listId}-opt-${askIndex}`}
+      role="option"
+      aria-selected={active === askIndex}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => ask(q)}
+      onMouseEnter={() => setActive(askIndex)}
+      className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm ${active === askIndex ? "bg-surface-2" : ""}`}
+    >
+      <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+        <SparkleIcon size={13} />
+      </span>
+      <span className="min-w-0 flex-1 truncate">
+        <span className="text-muted">Ask Thirdscan:</span> <span className="text-foreground">{q}</span>
+      </span>
+      <span className="kbd hidden shrink-0 sm:inline-grid" aria-hidden>
+        ↵
+      </span>
+    </li>
+  );
   const showPanel = open && q.length >= MIN_QUERY;
 
   return (
@@ -174,7 +219,7 @@ export function TokenSearch({
           <SearchIcon size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle" />
         )}
         <label htmlFor={`${listId}-input`} className="sr-only">
-          Search tokens by name, symbol or contract address
+          Search tokens by name, symbol or address, or ask a question
         </label>
         <input
           ref={inputRef}
@@ -216,17 +261,18 @@ export function TokenSearch({
             >
               Go to token <span className="num text-muted">{shortAddress(q)}</span>
             </button>
-          ) : state.kind === "loading" ? (
-            <p className="px-3 py-2.5 text-sm text-muted">Searching…</p>
-          ) : state.kind === "error" ? (
-            <p role="alert" className="px-3 py-2.5 text-sm text-muted">
-              {state.message}
-            </p>
-          ) : state.kind === "results" && results.length === 0 ? (
-            <p className="px-3 py-2.5 text-sm text-muted">No Solana tokens found.</p>
           ) : (
-            <ul id={`${listId}-list`} role="listbox" aria-label="Token suggestions">
-              {results.map((r, i) => (
+            <>
+              {!question && state.kind === "loading" && <p className="px-3 py-2 text-sm text-muted">Searching tokens…</p>}
+              {!question && state.kind === "error" && (
+                <p role="alert" className="px-3 py-2 text-sm text-muted">
+                  {state.message}
+                </p>
+              )}
+              {!question && state.kind === "results" && results.length === 0 && <p className="px-3 py-2 text-sm text-muted">No Solana tokens by that name.</p>}
+              <ul id={`${listId}-list`} role="listbox" aria-label="Suggestions">
+                {!question &&
+                  results.map((r, i) => (
                 <li
                   key={r.address}
                   id={`${listId}-opt-${i}`}
@@ -249,8 +295,10 @@ export function TokenSearch({
                   </span>
                   <span className="num shrink-0 text-xs text-subtle">{shortAddress(r.address, 4)}</span>
                 </li>
-              ))}
-            </ul>
+                  ))}
+                {askOption}
+              </ul>
+            </>
           )}
         </div>
       )}

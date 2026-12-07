@@ -22,7 +22,7 @@ const FEATURES = [
   },
   {
     title: "Ask Thirdscan",
-    href: "/pulse#ask",
+    href: "/ask",
     body: "Ask in plain English. Thirdscan turns your question into filters and returns ranked, explained results.",
   },
   {
@@ -90,7 +90,7 @@ export default function LandingPage() {
               <Link href="/pulse" className="btn-primary">
                 Open Pulse
               </Link>
-              <Link href="/pulse#ask" className="btn-secondary">
+              <Link href="/ask" className="btn-secondary">
                 Try Ask Thirdscan
               </Link>
             </div>
