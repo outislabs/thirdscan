@@ -11,7 +11,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useRef, useState } from "react";
-import { CHART_RANGES, type Candle, type ChartRange } from "@/lib/chart-ranges";
+import { CHART_RANGES, chartTickLabel, type Candle, type ChartRange } from "@/lib/chart-ranges";
 import { formatPrice } from "@/lib/format";
 
 const COLORS = {
@@ -58,7 +58,14 @@ export function PriceChart({ network, pool, token, poolLabel, initialRange, init
       },
       grid: { vertLines: { visible: false }, horzLines: { color: COLORS.grid } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.22 } },
-      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
+      timeScale: {
+        borderVisible: false,
+        timeVisible: true,
+        secondsVisible: false,
+        // Explicit labels ("7 Dec", "15:00") and evenly spaced marks, so day marks never crowd the times.
+        tickMarkFormatter: (time: unknown, type: number) => (typeof time === "number" ? chartTickLabel(time, type) : null),
+        uniformDistribution: true,
+      },
       crosshair: {
         vertLine: { color: "#ffffff26", labelBackgroundColor: "#1b1b21" },
         horzLine: { color: "#ffffff26", labelBackgroundColor: "#1b1b21" },

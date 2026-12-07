@@ -127,7 +127,7 @@ Unknown or disabled networks return `404`, invalid params return `400`, and upst
 - **Market stats** (volume, liquidity, 1h change, market cap, FDV, pool age) leave out any tile with no data instead of showing "—", e.g. market cap for tokens CoinGecko has no circulating supply for.
 - **01 Summary:** the AI summary.
 - **02 Risk:** the safety score, gauge beside its checks.
-- **03 Price:** candlestick chart of the main pool (1H/4H/1D/1W).
+- **03 Price:** chart of the main pool (1H/4H/1D/1W). Time-axis labels are explicit and in UTC like the crosshair ("15:00", "7 Dec" for a new day, "Dec", "2026"), and marks are evenly spaced, so a new day no longer shows as a bare "7" crowding the times (`chartTickLabel`).
 - **04 Trading:** buy and sell pressure (share of unique wallets, last hour and 24h, summed across the pools where the token is the base token) and the biggest trades in the main pool today. "Large" is 1% of the main pool's liquidity, between $1K and $25K; one extra CoinGecko call, cached 30 s like the other pool data.
 - **05 Holders** and **06 Liquidity** (top pools).
 
