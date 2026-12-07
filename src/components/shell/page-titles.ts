@@ -28,6 +28,9 @@ function pageTitleBase(pathname: string, trendingRefreshSeconds: number): PageTi
   if (pathname === "/pulse") {
     return { section: "Overview", title: "Pulse", subtitle: "What's moving on Solana right now, and why" };
   }
+  if (pathname === "/ask") {
+    return { section: "Tools", title: "Ask Thirdscan", subtitle: "Plain-English questions about Solana tokens, answered from live market data" };
+  }
   if (pathname === "/signals") {
     return { section: "Tools", title: "Signals", subtitle: "Everything Thirdscan detected in the last 14 days, newest first" };
   }

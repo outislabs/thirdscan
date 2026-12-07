@@ -1,22 +1,12 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { SafetyBadge } from "@/components/ui/safety-badge";
 import { TokenAvatar } from "@/components/ui/token-avatar";
 import { formatUsdCompact } from "@/lib/format";
 import { getLandingDemo, loadLandingStats } from "@/lib/landing";
 import { filterChips } from "@/lib/query/chips";
 import type { ResultRow } from "@/lib/query/types";
-import { THRESHOLDS } from "@/lib/safety";
 import { SECTORS } from "@/lib/sectors/sectors";
-
-function SafetyBadge({ score }: { score: number | null }) {
-  if (score === null) return <span className="num w-9 text-center text-xs text-subtle">–</span>;
-  const tone = score >= THRESHOLDS.ratingLower ? "text-up" : score >= THRESHOLDS.ratingCaution ? "text-warn" : "text-down";
-  return (
-    <span aria-label={`Safety score ${score}`} className={`num grid h-6 w-9 place-items-center rounded-md border border-border bg-surface-2 text-xs ${tone}`}>
-      {score}
-    </span>
-  );
-}
 
 function DemoRow({ row }: { row: ResultRow }) {
   const sector = row.sector ? SECTORS.find((s) => s.id === row.sector)?.name : null;

@@ -28,8 +28,8 @@ export class AskRateLimitedError extends Error {
 }
 
 /** Builds the budget: a limiter plus this server's record of which cache keys it has filled. */
-export function createAiBudget({ ttlMs = ASK_TTL_SECONDS * 1000, maxKnown = 2_000, now = Date.now } = {}) {
-  const limiter = createRateLimiter(AI_LIMITS);
+export function createAiBudget({ ttlMs = ASK_TTL_SECONDS * 1000, maxKnown = 2_000, now = Date.now, limits = AI_LIMITS } = {}) {
+  const limiter = createRateLimiter(limits);
   const known = new Map<string, number>(); // cache key -> when it expires
 
   return async function withAiBudget<T>(ip: string, cacheKey: string, load: () => Promise<T>): Promise<T> {
@@ -48,6 +48,16 @@ export function createAiBudget({ ttlMs = ASK_TTL_SECONDS * 1000, maxKnown = 2_00
 
 /** One budget per server instance, shared by parsing and summaries. */
 export const withAiBudget = createAiBudget();
+
+/**
+ * Query runs (CoinGecko calls, no AI) get their own, looser budget: a chip
+ * edit or a crafted `f=` link can't spend the data budget without limit.
+ */
+export const QUERY_LIMITS = [
+  { windowMs: 60_000, max: 30 },
+  { windowMs: 24 * 3_600_000, max: 300 },
+];
+export const withQueryBudget = createAiBudget({ limits: QUERY_LIMITS });
 
 /** Parses are cached per normalized question (case, spacing and trailing "?" ignored). */
 const cachedParse = unstable_cache((key: string) => parseQuestion(key), ["ask-parse-v1"], { revalidate: ASK_TTL_SECONDS });

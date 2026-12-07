@@ -46,7 +46,7 @@ export function filterChips(f: QueryFilters): FilterChip[] {
 }
 
 /** Whether the sort is the one the filters imply on their own (what the validator would pick). */
-function isDefaultSort(f: QueryFilters): boolean {
+export function isDefaultSort(f: QueryFilters): boolean {
   const { key, dir, window } = f.sort;
   if (window) return false;
   if (f.universe === "stocks") return key === (f.vsClosePct ? "vs_close" : "volume");
