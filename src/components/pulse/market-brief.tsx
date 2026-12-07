@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { SparkleIcon } from "@/components/icons";
 import { Card, Skeleton } from "@/components/ui/card";
-import { getMarketBrief, type MarketBrief } from "@/lib/ai/cached-brief";
+import { getMarketBrief, reportBriefAge, type MarketBrief } from "@/lib/ai/cached-brief";
 import { formatAge } from "@/lib/format";
 
 const TITLE = (
@@ -34,7 +34,9 @@ function logFailure(err: unknown) {
 async function load() {
   await connection();
   try {
-    return { result: await getMarketBrief(), now: Date.now() };
+    const result = await getMarketBrief();
+    reportBriefAge(result.value, "Pulse");
+    return { result, now: Date.now() };
   } catch (err) {
     unstable_rethrow(err);
     logFailure(err);

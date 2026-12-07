@@ -66,17 +66,55 @@ export async function generateBrief(attempts = BRIEF_ATTEMPTS, once: () => Promi
   throw last;
 }
 
+/** One brief per 30-minute slot. */
+export const BRIEF_SLOT_MS = BRIEF_TTL_SECONDS * 1000;
+export const briefSlot = (now: number) => Math.floor(now / BRIEF_SLOT_MS);
+
 /**
- * Cached across requests (and instances, via the Next data cache) for 30
- * minutes. Past that the old brief is served while a new one is generated in
- * the background; the signals job reads it after every run (every 10
- * minutes), so that happens even when nobody opens Pulse. A throw is never
- * cached: the old brief stays until a generation succeeds.
+ * One brief per 30-minute slot, shared through the Next data cache. A new
+ * slot is a cache miss, so the first read in it generates the brief in the
+ * foreground (the card streams in its own Suspense boundary) and the write
+ * lands while the page is still streaming.
+ *
+ * Why not one key with `revalidate: 1800`: past 30 minutes that serves the
+ * old brief and regenerates in the background, and Next only keeps the
+ * function alive for background work queued before a page starts streaming
+ * or a route handler returns. The brief is read later, in a streamed Suspense
+ * boundary, so its regeneration was dropped and production showed
+ * "Updated 15h ago" until a deploy changed the key. Entries here live 90
+ * minutes, longer than any read of them (their slot, then as the fallback for
+ * the next), so they never go stale and never take that path.
+ *
+ * The key includes the compiled callback (`cb.toString()`), which differs
+ * between the page bundle and route bundles: only Pulse itself can warm or
+ * read this entry. The signals cron warms it by loading /pulse
+ * (`checkPulseBrief`).
  */
-export const loadCachedBrief = unstable_cache(() => generateBrief(), ["market-brief-v3"], {
-  revalidate: BRIEF_TTL_SECONDS,
-  tags: ["market-brief"],
-});
+const briefForSlot = unstable_cache(
+  async (slot: number) => {
+    void slot; // only part of the cache key
+    return generateBrief();
+  },
+  ["market-brief-v4"],
+  {
+    revalidate: 3 * BRIEF_TTL_SECONDS,
+    tags: ["market-brief"],
+  },
+);
+
+/** This slot's brief; if generating it fails, the previous slot's. */
+export async function loadCachedBrief(now = Date.now()): Promise<MarketBrief> {
+  const slot = briefSlot(now);
+  try {
+    return await briefForSlot(slot);
+  } catch (err) {
+    try {
+      return await briefForSlot(slot - 1);
+    } catch {
+      throw err;
+    }
+  }
+}
 
 export class BriefPausedError extends Error {
   constructor() {
@@ -114,4 +152,50 @@ export function createBriefGetter(load: () => Promise<MarketBrief>) {
  * The current brief. If generation fails, the last good brief from this
  * instance is returned (with `staleSince`); with none, it throws.
  */
-export const getMarketBrief = createBriefGetter(loadCachedBrief);
+export const getMarketBrief = createBriefGetter(() => loadCachedBrief());
+
+/** A brief older than this is logged as stale (an error, for log alerts). */
+export const STALE_ALERT_MS = 60 * 60_000;
+
+export const briefAgeMs = (b: Pick<MarketBrief, "generatedAt">, now = Date.now()) => now - Date.parse(b.generatedAt);
+
+let lastStaleLog = 0;
+/** Logs "[market-brief] STALE" when the brief is over an hour old, at most every 10 minutes per instance. */
+export function reportBriefAge(b: Pick<MarketBrief, "generatedAt">, where: string, now = Date.now()): boolean {
+  const age = briefAgeMs(b, now);
+  if (age <= STALE_ALERT_MS) return false;
+  if (now - lastStaleLog >= 10 * 60_000) {
+    lastStaleLog = now;
+    console.error(`[market-brief] STALE: ${Math.round(age / 60_000)} min old (generated ${b.generatedAt}), seen by ${where}`);
+  }
+  return true;
+}
+
+/** The brief's time on a rendered Pulse page (`<time dateTime>` in the brief card), or null. */
+export function briefTimeFromHtml(html: string): string | null {
+  const card = html.indexOf("AI market brief");
+  if (card < 0) return null;
+  const m = /<time[^>]*date[tT]ime="([^"]+)"/.exec(html.slice(card));
+  return m && Number.isFinite(Date.parse(m[1])) ? m[1] : null;
+}
+
+/**
+ * Loads /pulse the way a visitor does and checks the brief it shows: warms
+ * the brief's cache entry at the start of each slot (so visitors don't wait
+ * for generation) and logs STALE past an hour. Called by the signals cron.
+ */
+export async function checkPulseBrief(origin: string): Promise<{ generatedAt: string | null; ageMin: number | null }> {
+  try {
+    const res = await fetch(new URL("/pulse", origin), { cache: "no-store", signal: AbortSignal.timeout(60_000) });
+    const generatedAt = briefTimeFromHtml(await res.text());
+    if (!generatedAt) {
+      console.error(`[market-brief] STALE check: no brief on /pulse (HTTP ${res.status})`);
+      return { generatedAt: null, ageMin: null };
+    }
+    reportBriefAge({ generatedAt }, "cron check of /pulse");
+    return { generatedAt, ageMin: Math.round(briefAgeMs({ generatedAt }) / 60_000) };
+  } catch (err) {
+    console.error("[market-brief] STALE check failed:", err instanceof Error ? `${err.name}: ${err.message}` : err);
+    return { generatedAt: null, ageMin: null };
+  }
+}

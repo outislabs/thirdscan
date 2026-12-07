@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const cacheCalls: { keyParts: string[]; options: { revalidate?: number } }[] = [];
+const cacheCalls: { keyParts: string[]; options: { revalidate?: number }; args: unknown[] }[] = [];
 vi.mock("next/cache", () => ({
   // Pass-through: these tests cover what happens around the data cache.
   unstable_cache:
-    <R>(fn: () => Promise<R>, keyParts: string[], options: { revalidate?: number }) =>
-    () => {
-      cacheCalls.push({ keyParts, options });
-      return fn();
+    <R>(fn: (...a: unknown[]) => Promise<R>, keyParts: string[], options: { revalidate?: number }) =>
+    (...args: unknown[]) => {
+      cacheCalls.push({ keyParts, options, args });
+      return fn(...args);
     },
 }));
 
@@ -30,14 +30,15 @@ const OUT = { lead: "Lead.", stats: STATS.map((s) => ({ id: s.id, note: "n" })) 
 
 // Imported once at the top (no per-test module reloads, which made these
 // tests time out on a busy machine); each test gets a fresh getter instead.
-const { BRIEF_TTL_SECONDS, createBriefGetter, loadCachedBrief } = await import("./cached-brief");
+const { BRIEF_TTL_SECONDS, createBriefGetter, generateBrief: generateFresh, loadCachedBrief } = await import("./cached-brief");
 let getMarketBrief: ReturnType<typeof createBriefGetter>;
 
 beforeEach(() => {
   vi.useRealTimers();
   generate.mockReset();
   buildInput.mockClear();
-  getMarketBrief = createBriefGetter(loadCachedBrief);
+  // The getter around a plain generation: these tests cover fallback and pausing, not the slot cache.
+  getMarketBrief = createBriefGetter(() => generateFresh());
 });
 
 describe("generateBrief", () => {
@@ -57,11 +58,13 @@ describe("generateBrief", () => {
 });
 
 describe("getMarketBrief", () => {
-  it("caches for 30 minutes and joins stat values from the data", async () => {
+  it("caches one brief per 30-minute slot and joins stat values from the data", async () => {
     generate.mockResolvedValue(OUT);
-    const { value, staleSince } = await getMarketBrief();
+    const { value, staleSince } = await createBriefGetter(() => loadCachedBrief())();
     expect(BRIEF_TTL_SECONDS).toBe(1800);
-    expect(cacheCalls.at(-1)).toMatchObject({ keyParts: ["market-brief-v3"], options: { revalidate: 1800 } });
+    // Keyed by slot, kept past the slot so an entry is never served stale (no background regeneration).
+    expect(cacheCalls.at(-1)).toMatchObject({ keyParts: ["market-brief-v4"], options: { revalidate: 5400 } });
+    expect(cacheCalls.at(-1)!.args).toEqual([Math.floor(Date.now() / 1_800_000)]);
     expect(staleSince).toBeNull();
     expect(value.stats[0]).toMatchObject({ id: "tracked_volume", value: "1", note: "n" });
     expect(value.model).toBe("claude-haiku-5-5");
@@ -107,5 +110,47 @@ describe("getMarketBrief", () => {
     buildInput.mockReturnValueOnce({ stats: STATS.slice(0, 2), recentSignals: [], stockMarket: "closed" });
     await expect(getMarketBrief()).rejects.toThrow("Not enough market data");
     expect(generate).not.toHaveBeenCalled();
+  });
+});
+
+describe("reportBriefAge", () => {
+  it("logs STALE past an hour, at most every 10 minutes", async () => {
+    const { reportBriefAge, STALE_ALERT_MS } = await import("./cached-brief");
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const now = Date.parse("2026-12-07T12:00:00Z");
+    const brief = (ageMs: number) => ({ generatedAt: new Date(now - ageMs).toISOString() });
+
+    expect(reportBriefAge(brief(STALE_ALERT_MS - 1), "test", now)).toBe(false);
+    expect(err).not.toHaveBeenCalled();
+
+    expect(reportBriefAge(brief(15 * 3_600_000), "test", now)).toBe(true);
+    expect(err).toHaveBeenCalledTimes(1);
+    expect(err.mock.calls[0][0]).toMatch(/^\[market-brief\] STALE: 900 min old .* seen by test$/);
+
+    expect(reportBriefAge(brief(15 * 3_600_000), "test", now + 5 * 60_000)).toBe(true);
+    expect(err).toHaveBeenCalledTimes(1);
+    expect(reportBriefAge(brief(15 * 3_600_000), "test", now + 10 * 60_000)).toBe(true);
+    expect(err).toHaveBeenCalledTimes(2);
+    err.mockRestore();
+  });
+});
+
+describe("loadCachedBrief", () => {
+  it("falls back to the previous slot's brief when this slot's generation fails", async () => {
+    const now = Date.parse("2026-12-07T12:31:00Z");
+    generate.mockRejectedValueOnce(new Error("a")).mockRejectedValueOnce(new Error("b")).mockResolvedValue(OUT);
+    const b = await loadCachedBrief(now);
+    expect(b.lead).toBe("Lead.");
+    expect(cacheCalls.slice(-2).map((c) => c.args[0])).toEqual([Math.floor(now / 1_800_000), Math.floor(now / 1_800_000) - 1]);
+  });
+});
+
+describe("briefTimeFromHtml", () => {
+  it("finds the brief card's time on a rendered page", async () => {
+    const { briefTimeFromHtml } = await import("./cached-brief");
+    const html = '<time dateTime="2026-01-01T00:00:00Z">x</time><span>AI market brief</span><span>Updated <time dateTime="2026-12-07T11:10:14.252Z">6m</time> ago</span>';
+    expect(briefTimeFromHtml(html)).toBe("2026-12-07T11:10:14.252Z");
+    expect(briefTimeFromHtml("<p>AI market brief</p><p>unavailable</p>")).toBeNull();
+    expect(briefTimeFromHtml("<p>nothing</p>")).toBeNull();
   });
 });
