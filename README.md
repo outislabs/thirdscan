@@ -148,6 +148,8 @@ A transparent, rule-based score from 0 to 100 (`lib/safety.ts`). Each check is p
 | Oldest pool age | 10 | ≥ 30 days | ≥ 3 days |
 | GeckoTerminal score | 15 | ≥ 70 | ≥ 40 |
 
+CoinGecko leaves mint and freeze authority empty for some pump.fun tokens (3 of the top 35 trending pump.fun tokens on 7 Dec 2026; every pump.fun token that did report showed both revoked). Pump.fun revokes both at launch, so when the token is a confirmed pump.fun launch, empty authorities pass as "Revoked by Pump.fun (set at launch)". Confirmed means CoinGecko's launchpad flag plus either a PumpSwap / pump.fun pool or a mint address ending in "pump" (`isPumpFunLaunch`); the flag alone isn't enough, since other launchpads set it too. A reported value always wins, and other tokens with empty data stay "n/a".
+
 Checks without data are left out and the score is rescaled over the rest. 75+ is "lower risk", 50-74 "caution", below 50 "high risk". If CoinGecko flags the token as a honeypot, the rating is forced to "high risk" whatever the score.
 
 ### AI summary

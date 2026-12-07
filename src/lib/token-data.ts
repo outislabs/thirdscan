@@ -14,7 +14,7 @@ import {
   type TopHolder,
 } from "@/lib/coingecko";
 import type { NetworkId } from "@/lib/networks";
-import type { SafetyInput } from "@/lib/safety";
+import { isPumpFunLaunch, type SafetyInput } from "@/lib/safety";
 
 /**
  * Per-request loaders for the token page. Wrapped in React `cache()` so each
@@ -115,6 +115,11 @@ export async function loadSafetyInput(network: NetworkId, address: string, now: 
     mainPoolLiquidityUsd: pickMainPool(p, address)?.liquidityUsd ?? null,
     oldestPoolCreatedAt: oldestPoolCreatedAt(p),
     gtScore: i?.gt_score ?? null,
+    pumpFunLaunch: isPumpFunLaunch({
+      address,
+      hasLaunchpad: !!i?.launchpad_details,
+      poolDexIds: p.map((x) => x.dex?.id),
+    }),
     now,
   };
 }

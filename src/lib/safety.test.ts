@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSafety, ratingForScore, type SafetyInput } from "./safety";
+import { computeSafety, isPumpFunLaunch, PUMP_FUN_REVOKED, ratingForScore, type SafetyInput } from "./safety";
 
 const NOW = Date.parse("2026-12-03T00:00:00Z");
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
@@ -107,5 +107,42 @@ describe("computeSafety", () => {
     expect(ratingForScore(74)).toBe("caution");
     expect(ratingForScore(50)).toBe("caution");
     expect(ratingForScore(49)).toBe("high");
+  });
+});
+
+describe("pump.fun authorities", () => {
+  const empty = { ...safe, mintAuthority: null, freezeAuthority: null } satisfies SafetyInput;
+
+  it("counts empty authorities as revoked on a confirmed pump.fun launch", () => {
+    const r = computeSafety({ ...empty, pumpFunLaunch: true });
+    expect(byId(r, "mint")).toMatchObject({ status: "pass", reason: PUMP_FUN_REVOKED, points: 20 });
+    expect(byId(r, "freeze")).toMatchObject({ status: "pass", reason: PUMP_FUN_REVOKED, points: 15 });
+    expect(r.checksUsed).toBe(6);
+    expect(r.score).toBe(100);
+  });
+
+  it("leaves empty authorities unknown otherwise", () => {
+    const r = computeSafety(empty);
+    expect(byId(r, "mint").status).toBe("unknown");
+    expect(byId(r, "freeze").status).toBe("unknown");
+    expect(r.checksUsed).toBe(4);
+  });
+
+  it("still trusts reported values over the launchpad", () => {
+    const r = computeSafety({ ...safe, mintAuthority: "yes", freezeAuthority: "unknown", pumpFunLaunch: true });
+    expect(byId(r, "mint").status).toBe("fail");
+    expect(byId(r, "freeze")).toMatchObject({ status: "pass", reason: PUMP_FUN_REVOKED });
+  });
+
+  it("needs the launchpad flag plus a pump pool or the pump suffix", () => {
+    const suffix = "FugyvQb7hrg71eL8iWu6cpZvg9HyJBXN761dzxNFpump";
+    const plain = "CiYjMv6g6QvsAExDtdpcHPraCcZPRNu28Fad4ekEETCH";
+    expect(isPumpFunLaunch({ address: suffix, hasLaunchpad: true, poolDexIds: [] })).toBe(true);
+    expect(isPumpFunLaunch({ address: plain, hasLaunchpad: true, poolDexIds: ["raydium", "pumpswap"] })).toBe(true);
+    expect(isPumpFunLaunch({ address: plain, hasLaunchpad: true, poolDexIds: ["pump-fun"] })).toBe(true);
+    // Launchpad flag on a Raydium-only token (another launchpad): not pump.fun.
+    expect(isPumpFunLaunch({ address: plain, hasLaunchpad: true, poolDexIds: ["raydium", null] })).toBe(false);
+    // Pump pool or suffix without the launchpad flag: not confirmed.
+    expect(isPumpFunLaunch({ address: suffix, hasLaunchpad: false, poolDexIds: ["pumpswap"] })).toBe(false);
   });
 });

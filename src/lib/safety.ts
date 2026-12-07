@@ -23,6 +23,11 @@ export interface SafetyInput {
   oldestPoolCreatedAt: string | null;
   /** CoinGecko GT score, 0-100. */
   gtScore: number | null;
+  /**
+   * Confirmed pump.fun launch (see isPumpFunLaunch). Pump.fun revokes mint and
+   * freeze authority at launch, so empty authority data counts as revoked.
+   */
+  pumpFunLaunch?: boolean;
   /** Epoch ms used for age calculations (injected for testability). */
   now: number;
 }
@@ -94,9 +99,25 @@ function check(
   return { id, label, status, reason, weight, points };
 }
 
+export const PUMP_FUN_REVOKED = "Revoked by Pump.fun (set at launch)";
+
+/** Pool DEX ids that only pump.fun tokens trade on. */
+const PUMP_DEX = /^(pumpswap|pump-fun|pump-swap|pumpfun)$/i;
+
+/**
+ * A token counts as launched via pump.fun only with CoinGecko's launchpad flag
+ * plus either a PumpSwap / pump.fun pool or a mint address ending in "pump".
+ * The flag alone isn't enough: other launchpads set it too.
+ */
+export function isPumpFunLaunch(t: { address: string; hasLaunchpad: boolean; poolDexIds: (string | null | undefined)[] }): boolean {
+  if (!t.hasLaunchpad) return false;
+  return t.address.endsWith("pump") || t.poolDexIds.some((id) => !!id && PUMP_DEX.test(id));
+}
+
 function authorityCheck(
   id: "mint" | "freeze",
   value: YesNoUnknown,
+  pumpFunLaunch = false,
 ): SafetyCheck {
   const label = id === "mint" ? "Mint authority" : "Freeze authority";
   if (value === "no") {
@@ -109,6 +130,7 @@ function authorityCheck(
       ? "Active: the authority can mint more tokens and dilute holders."
       : "Active: the authority can freeze holders' tokens.");
   }
+  if (pumpFunLaunch) return check(id, label, "pass", PUMP_FUN_REVOKED);
   return check(id, label, "unknown", "Not reported by the data provider.");
 }
 
@@ -182,8 +204,8 @@ export function ratingForScore(score: number | null): Rating {
 
 export function computeSafety(input: SafetyInput): SafetyResult {
   const weighted = [
-    authorityCheck("mint", input.mintAuthority),
-    authorityCheck("freeze", input.freezeAuthority),
+    authorityCheck("mint", input.mintAuthority, input.pumpFunLaunch),
+    authorityCheck("freeze", input.freezeAuthority, input.pumpFunLaunch),
     concentrationCheck(input.topHolders),
     liquidityCheck(input.mainPoolLiquidityUsd),
     poolAgeCheck(input.oldestPoolCreatedAt, input.now),
