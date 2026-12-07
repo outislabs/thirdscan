@@ -4,7 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { SparkleIcon } from "@/components/icons";
 import { Card, Skeleton } from "@/components/ui/card";
 import { getMarketBrief, reportBriefAge, type MarketBrief } from "@/lib/ai/cached-brief";
-import { formatAge } from "@/lib/format";
+import { updatedLabel } from "@/lib/format";
 
 const TITLE = (
   <span className="flex items-center gap-2 text-[11px] font-medium tracking-[0.08em] text-accent uppercase">
@@ -67,7 +67,7 @@ export async function MarketBriefCard() {
       accent
       action={
         <span className="text-[11px] text-subtle">
-          Updated <time dateTime={brief.generatedAt}>{formatAge(brief.generatedAt, now)}</time> ago · not financial advice
+          <time dateTime={brief.generatedAt}>{updatedLabel(brief.generatedAt, now)}</time> · not financial advice
         </span>
       }
     >

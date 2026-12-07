@@ -154,6 +154,7 @@ The summary card uses **Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anth
 - **Input.** The data the page already loaded: name, description, market stats, the three largest pools, holder figures and every safety check. It makes no extra CoinGecko calls. Token text such as the description comes from the token's creator, so it's passed as data inside `<token_data>` tags, and the prompt tells Claude never to follow instructions found there.
 - **Output.** 3-5 plain sentences: what the token is, how it's trading, and the main risks from the safety checks. No price predictions or buy/sell advice. Replies that are refused, cut off, too long or formatted as markdown are rejected rather than shown.
 - **Caching.** Summaries are generated only when a token page is opened, then cached per token for 20 minutes (`unstable_cache`). Simultaneous requests for the same token share one Claude call. Failures aren't cached, so the next visit tries again.
+- **Timestamp.** "Updated just now" under a minute, else "Updated 5m ago" (`updatedLabel`). A summary generated during the request is newer than the request's clock, which used to print "Updated — ago"; the Pulse brief uses the same label.
 - **Failures.** If the key is missing, Claude is rate-limited or the call fails, the card shows "Summary unavailable right now". The rest of the page is unaffected.
 - **The key stays on the server.** `lib/ai` imports `server-only` and reads `ANTHROPIC_API_KEY` from the environment. The browser never talks to Anthropic.
 

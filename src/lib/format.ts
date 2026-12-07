@@ -54,3 +54,15 @@ export function formatAge(iso: string | null, now = Date.now()): string {
 export function shortAddress(address: string, chars = 6): string {
   return address.length <= chars * 2 + 1 ? address : `${address.slice(0, chars)}…${address.slice(-chars)}`;
 }
+
+/**
+ * "Updated just now" / "Updated 5m ago". A timestamp a little after `now`
+ * (made during this request, after its clock was read) counts as just now
+ * instead of showing "—".
+ */
+export function updatedLabel(iso: string | null, now = Date.now()): string {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return "Updated recently";
+  const ms = now - Date.parse(iso);
+  if (ms < 60_000) return "Updated just now";
+  return `Updated ${formatAge(iso, now)} ago`;
+}

@@ -3,7 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { SparkleIcon } from "@/components/icons";
 import { Card, Skeleton } from "@/components/ui/card";
 import { getTokenSummary, type TokenSummary } from "@/lib/ai/cached-summary";
-import { formatAge } from "@/lib/format";
+import { updatedLabel } from "@/lib/format";
 import type { NetworkId } from "@/lib/networks";
 
 const TITLE = (
@@ -54,7 +54,7 @@ export async function AiSummaryCard({ network, address, now }: { network: Networ
     <Card
       title={TITLE}
       accent
-      action={<span className="text-[11px] text-muted">Updated {formatAge(summary.generatedAt, now)} ago</span>}
+      action={<span className="text-[11px] text-muted">{updatedLabel(summary.generatedAt, now)}</span>}
     >
       <p className="max-w-[76ch] text-[16px] leading-relaxed text-foreground/90">{summary.text}</p>
       <p className="mt-4 border-t border-accent/15 pt-3 text-[11px] text-muted">
