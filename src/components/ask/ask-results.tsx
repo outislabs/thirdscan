@@ -8,13 +8,14 @@ import { askParse, AskRateLimitedError, withQueryBudget } from "@/lib/ai/ask";
 import { aiFailureKind, askSummary } from "@/lib/ai/ask-summary";
 import { runQuery } from "@/lib/query/execute";
 import { ASK_EXAMPLES, askHref } from "@/lib/query/examples";
-import { canonicalKey, changeWindowOf, decodeFilters, type FilterIssue, type QueryFilters } from "@/lib/query/schema";
+import { canonicalKey, decodeFilters, encodeFilters, type FilterIssue, type QueryFilters } from "@/lib/query/schema";
 import type { QueryResult } from "@/lib/query/types";
 import { clientIp } from "@/lib/rate-limit";
 import { FilterChips } from "./filter-chips";
-import { ResultsTable, ResultsTableSkeleton } from "./results-table";
+import { ResultsCard } from "./results-card";
+import { ResultsTableSkeleton } from "./results-table";
 
-const waitText = (s: number) => (s < 90 ? `${s} seconds` : s < 5400 ? `${Math.ceil(s / 60)} minutes` : `${Math.ceil(s / 3600)} hours`);
+export const waitText = (s: number) => (s < 90 ? `${s} seconds` : s < 5400 ? `${Math.ceil(s / 60)} minutes` : `${Math.ceil(s / 3600)} hours`);
 
 export function Examples({ label = "Try one of these" }: { label?: string }) {
   return (
@@ -36,7 +37,7 @@ export function Examples({ label = "Try one of these" }: { label?: string }) {
   );
 }
 
-function Notice({ title, children, retry }: { title: string; children?: ReactNode; retry?: string }) {
+export function Notice({ title, children, retry }: { title: string; children?: ReactNode; retry?: string }) {
   return (
     <section className="card p-3.75 sm:p-6">
       <p className="flex items-start gap-2.5 text-[15px] text-foreground">
@@ -185,21 +186,15 @@ export async function AskResults({ q, f }: { q: string; f: string | undefined })
         </Suspense>
       )}
 
-      <section aria-label="Results" className="card overflow-hidden">
-        <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3.5 md:px-5">
-          <h2 className="text-[15px] font-medium">
-            {rows.length === 0 ? "No matches" : `${rows.length} ${rows.length === 1 ? "result" : "results"}`}
-            {result.matched > rows.length && <span className="font-normal text-muted"> of {result.matched} matches</span>}
-          </h2>
-          {rows.length > 0 && (
-            <p className="text-xs text-subtle">
-              {filters.universe === "stocks" ? "Change is vs the stock's price" : `Change over ${changeWindowOf(filters)}`} · ranked by {sortLabel(filters)}
-            </p>
-          )}
-        </header>
-        {rows.length > 0 ? (
-          <ResultsTable rows={rows} filters={filters} />
-        ) : (
+      <ResultsCard
+        result={result}
+        filters={filters}
+        action={
+          <Link href={`/screener?f=${encodeURIComponent(encodeFilters(filters))}`} className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
+            Open in Screener
+          </Link>
+        }
+        empty={
           <div className="space-y-5 px-4 py-8 md:px-5">
             <div>
               <p className="text-[15px] text-foreground">No tokens matched all of these filters right now.</p>
@@ -207,46 +202,10 @@ export async function AskResults({ q, f }: { q: string; f: string | undefined })
             </div>
             <Examples />
           </div>
-        )}
-        {result.notes.length > 0 && (
-          <footer className="border-t border-border px-4 py-3 md:px-5">
-            <p className="text-[11px] tracking-[0.08em] text-subtle uppercase">How this ran</p>
-            <ul className="mt-1.5 space-y-1 text-xs text-muted">
-              {result.notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          </footer>
-        )}
-      </section>
+        }
+      />
     </div>
   );
-}
-
-function sortLabel(f: QueryFilters): string {
-  const dir = f.sort.dir === "desc" ? "highest" : "lowest";
-  switch (f.sort.key) {
-    case "volume":
-      return `24h volume, ${dir} first`;
-    case "change":
-      return `${f.sort.window ?? changeWindowOf(f)} change, ${dir} first`;
-    case "newest":
-      return "newest pool first";
-    case "pressure":
-      return `${f.pressure?.side === "sell" ? "sellers'" : "buyers'"} share of wallets`;
-    case "vs_close":
-      return `move vs the stock, ${dir} first`;
-    case "fdv":
-      return `FDV, ${dir} first`;
-    case "market_cap":
-      return `market cap, ${dir} first`;
-    case "liquidity":
-      return `liquidity, ${dir} first`;
-    case "safety":
-      return `safety score, ${dir} first`;
-    case "trending":
-      return "trending";
-  }
 }
 
 const SUMMARY_LABEL = (

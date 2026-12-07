@@ -230,3 +230,15 @@ export function matchingPreset(f: QueryFilters): ScreenerPreset | null {
   const k = canonicalKey(f);
   return SCREENER_PRESETS.find((p) => canonicalKey(p.filters) === k) ?? null;
 }
+
+/**
+ * The filters re-sorted by a results column: a new column sorts highest
+ * first, the active one flips. Null when the data route can't sort by it.
+ */
+export function resortFilters(f: QueryFilters, key: SortKey): QueryFilters | null {
+  if (!sortOptions(routeOf(f)).includes(key)) return null;
+  const dir = f.sort.key === key ? (f.sort.dir === "desc" ? "asc" : "desc") : "desc";
+  const window = key === "change" && !f.priceChange ? (f.sort.window ?? "24h") : undefined;
+  const r = validateFilters({ ...f, sort: { key, dir, ...(window ? { window } : {}) } });
+  return r.issues.length > 0 ? null : r.filters;
+}

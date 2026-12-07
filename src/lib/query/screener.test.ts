@@ -7,6 +7,7 @@ import {
   formFromFilters,
   matchingPreset,
   parseHours,
+  resortFilters,
   SCREENER_PRESETS,
   sortOptions,
 } from "./screener";
@@ -156,5 +157,28 @@ describe("presets", () => {
   it("are recognised from their filters", () => {
     expect(matchingPreset(SCREENER_PRESETS[1].filters)?.id).toBe("ai-up");
     expect(matchingPreset(validateFilters({}).filters)).toBeNull();
+  });
+});
+
+describe("resortFilters", () => {
+  const base = validateFilters({ liquidityUsd: { min: 50_000 } }).filters;
+
+  it("sorts a new column highest first and flips the active one", () => {
+    const byLiq = resortFilters(base, "liquidity")!;
+    expect(byLiq.sort).toEqual({ key: "liquidity", dir: "desc" });
+    expect(resortFilters(byLiq, "liquidity")!.sort).toEqual({ key: "liquidity", dir: "asc" });
+    expect(byLiq.liquidityUsd).toEqual({ min: 50_000 });
+  });
+
+  it("keeps the change window of a change sort", () => {
+    const f = validateFilters({ sort: { key: "change", dir: "desc", window: "1h" } }).filters;
+    expect(resortFilters(f, "change")!.sort).toEqual({ key: "change", dir: "asc", window: "1h" });
+  });
+
+  it("returns null for sorts the route can't do", () => {
+    const stocks = validateFilters({ universe: "stocks" }).filters;
+    expect(resortFilters(stocks, "change")).toBeNull();
+    expect(resortFilters(stocks, "safety")).toBeNull();
+    expect(resortFilters(stocks, "vs_close")!.sort.key).toBe("vs_close");
   });
 });

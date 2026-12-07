@@ -4,7 +4,7 @@ import { SafetyBadge } from "@/components/ui/safety-badge";
 import { TokenAvatar } from "@/components/ui/token-avatar";
 import { formatPercent, formatPrice, formatUsdCompact } from "@/lib/format";
 import { contextColumn, type ContextColumn } from "@/lib/query/columns";
-import { changeWindowOf, type QueryFilters } from "@/lib/query/schema";
+import { changeWindowOf, type QueryFilters, type SortKey } from "@/lib/query/schema";
 import type { ResultRow } from "@/lib/query/types";
 import { SECTORS } from "@/lib/sectors/sectors";
 
@@ -48,6 +48,52 @@ function ContextCell({ col, row, f }: { col: Exclude<ContextColumn, null>; row: 
   }
 }
 
+const CONTEXT_SORT: Record<Exclude<ContextColumn, null>, SortKey> = {
+  pressure: "pressure",
+  vs_close: "vs_close",
+  age: "newest",
+  fdv: "fdv",
+  market_cap: "market_cap",
+};
+
+/**
+ * A column header that re-sorts the results when the route supports it:
+ * a link, with an arrow and aria-sort on the active column.
+ */
+function SortHeader({
+  label,
+  sortKey,
+  filters,
+  sortHref,
+  className,
+}: {
+  label: string;
+  sortKey: SortKey;
+  filters: QueryFilters;
+  sortHref?: (key: SortKey) => string | null;
+  className: string;
+}) {
+  const active = filters.sort.key === sortKey;
+  const href = sortHref?.(sortKey) ?? null;
+  // "newest" descending means the youngest pool first: the age column's arrow points up.
+  const arrow = active ? ((filters.sort.dir === "desc") !== (sortKey === "newest") ? "↓" : "↑") : null;
+  return (
+    <th className={className} aria-sort={active ? (filters.sort.dir === "desc" ? "descending" : "ascending") : undefined}>
+      {href ? (
+        <Link href={href} scroll={false} className={`inline-flex items-center gap-1 hover:text-foreground ${active ? "text-foreground" : ""}`} title={`Sort by ${label.toLowerCase()}`}>
+          {label}
+          <span aria-hidden className={`num w-2.5 ${arrow ? "" : "opacity-0"}`}>{arrow ?? "↓"}</span>
+        </Link>
+      ) : (
+        <span className={active ? "text-foreground" : undefined}>
+          {label}
+          {arrow && <span aria-hidden className="num ml-1">{arrow}</span>}
+        </span>
+      )}
+    </th>
+  );
+}
+
 function TokenCell({ row }: { row: ResultRow }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
@@ -60,11 +106,15 @@ function TokenCell({ row }: { row: ResultRow }) {
   );
 }
 
-/** Ranked results: a table from md up, a list on phones. Every row opens the token page. */
-export function ResultsTable({ rows, filters }: { rows: ResultRow[]; filters: QueryFilters }) {
+/**
+ * Ranked results: a table from md up, a list on phones. Every row opens the
+ * token page. With `sortHref`, column headers the route can sort by are links.
+ */
+export function ResultsTable({ rows, filters, sortHref }: { rows: ResultRow[]; filters: QueryFilters; sortHref?: (key: SortKey) => string | null }) {
   const col = contextColumn(filters);
   const window = changeWindowOf(filters);
   const th = "px-3 py-2.5 text-right font-normal";
+  const sort = { filters, sortHref };
 
   return (
     <>
@@ -76,11 +126,11 @@ export function ResultsTable({ rows, filters }: { rows: ResultRow[]; filters: Qu
               <th className="px-3 py-2.5 text-left font-normal">Token</th>
               <th className="px-3 py-2.5 text-left font-normal">Sector</th>
               <th className={th}>Price</th>
-              <th className={th}>{filters.universe === "stocks" ? "Change" : `${window} change`}</th>
-              <th className={th}>Liquidity</th>
-              <th className={th}>Volume 24h</th>
-              {col && <th className={th}>{CONTEXT_LABEL[col]}</th>}
-              <th className="py-2.5 pr-5 pl-3 text-center font-normal">Safety</th>
+              <SortHeader label={filters.universe === "stocks" ? "Change" : `${window} change`} sortKey="change" {...sort} className={th} />
+              <SortHeader label="Liquidity" sortKey="liquidity" {...sort} className={th} />
+              <SortHeader label="Volume 24h" sortKey="volume" {...sort} className={th} />
+              {col && <SortHeader label={CONTEXT_LABEL[col]} sortKey={CONTEXT_SORT[col]} {...sort} className={th} />}
+              <SortHeader label="Safety" sortKey="safety" {...sort} className="py-2.5 pr-5 pl-3 text-center font-normal" />
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
