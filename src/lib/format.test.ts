@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { updatedLabel } from "./format";
+import { sameLabel, updatedLabel } from "./format";
+
+describe("sameLabel", () => {
+  it("treats case, a leading $ and spacing as the same", () => {
+    expect(sameLabel("BONK", "Bonk")).toBe(true);
+    expect(sameLabel("$WIF", "wif")).toBe(true);
+    expect(sameLabel("Pippin", "pippin")).toBe(true);
+    expect(sameLabel("Jupiter", "JUP")).toBe(false);
+  });
+});
+
 
 describe("updatedLabel", () => {
   const now = Date.parse("2026-12-07T12:00:00Z");

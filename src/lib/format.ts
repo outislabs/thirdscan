@@ -55,6 +55,12 @@ export function shortAddress(address: string, chars = 6): string {
   return address.length <= chars * 2 + 1 ? address : `${address.slice(0, chars)}…${address.slice(-chars)}`;
 }
 
+/** Whether a name and symbol say the same thing ("BONK" and "Bonk", "$WIF" and "wif"), so the symbol needn't be shown again. */
+export function sameLabel(name: string, symbol: string): boolean {
+  const norm = (v: string) => v.toLowerCase().replace(/^\$/, "").replace(/[\s._-]+/g, "");
+  return norm(name) === norm(symbol);
+}
+
 /**
  * "Updated just now" / "Updated 5m ago". A timestamp a little after `now`
  * (made during this request, after its clock was read) counts as just now

@@ -3,7 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { ArrowUpRightIcon } from "@/components/icons";
 import { CopyButton } from "@/components/ui/copy-button";
 import { TokenAvatar } from "@/components/ui/token-avatar";
-import { formatPercent, formatPrice, shortAddress } from "@/lib/format";
+import { formatPercent, formatPrice, shortAddress, sameLabel } from "@/lib/format";
 import { NETWORKS, type NetworkId } from "@/lib/networks";
 import { buildSocialLinks } from "@/lib/social-links";
 import { loadTokenInfo, loadTokenPools, pickMainPool, type TokenCore } from "@/lib/token-data";
@@ -80,7 +80,9 @@ export function TokenHeader({ network, token }: { network: NetworkId; token: Tok
           <div className="min-w-0">
             <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[22px] font-medium tracking-tight">
               <span className="truncate">{token.name}</span>
-              <span className="rounded-md bg-surface-3 px-2 py-0.5 text-xs font-medium text-muted">{token.symbol}</span>
+              {!sameLabel(token.name, token.symbol) && (
+                <span className="rounded-md bg-surface-3 px-2 py-0.5 text-xs font-medium text-muted">{token.symbol}</span>
+              )}
             </h1>
             <div className="mt-1.5 flex items-center gap-2 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">

@@ -122,6 +122,7 @@ Unknown or disabled networks return `404`, invalid params return `400`, and upst
 `/token/{address}` is an intelligence report on one Solana token. Unknown or invalid addresses return a real `404`. Each section loads on its own, so a slow or failing one shows its own error and the rest of the page still renders.
 
 - **Overview:** header with links, a **verdict** line and market stats. The verdict is rule-based (`lib/token-report.ts`, no AI): the safety rating and score, the 24h move and volume, failed safety checks, the top 10 non-LP wallets' share, and one-sided trading when 70% or more of the day's wallets were on one side.
+- **Header:** the symbol chip beside the name is hidden when it says the same thing (case, a leading $ and spacing ignored, e.g. "Pippin" and "pippin").
 - **Market stats** (volume, liquidity, 1h change, market cap, FDV, pool age) leave out any tile with no data instead of showing "—", e.g. market cap for tokens CoinGecko has no circulating supply for.
 - **01 Summary:** the AI summary.
 - **02 Risk:** the safety score, gauge beside its checks.
