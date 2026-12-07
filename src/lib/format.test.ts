@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { sameLabel, updatedLabel } from "./format";
+import { formatPrice, sameLabel, updatedLabel } from "./format";
+
+describe("formatPrice", () => {
+  it("uses subscript zeros from three leading zeros", () => {
+    expect(formatPrice(0.0004967)).toBe("$0.0₃4967");
+    expect(formatPrice(0.00000001234)).toBe("$0.0₇1234");
+    expect(formatPrice(0.000012)).toBe("$0.0₄1200");
+  });
+
+  it("keeps ordinary precision above that", () => {
+    expect(formatPrice(0.004967)).toBe("$0.004967");
+    expect(formatPrice(0.01007)).toBe("$0.01007");
+    expect(formatPrice(1.234)).toBe("$1.234");
+    expect(formatPrice(1234.5)).toBe("$1,234.50");
+    expect(formatPrice(0)).toBe("$0");
+    expect(formatPrice(null)).toBe("—");
+  });
+});
 
 describe("sameLabel", () => {
   it("treats case, a leading $ and spacing as the same", () => {
@@ -9,7 +26,6 @@ describe("sameLabel", () => {
     expect(sameLabel("Jupiter", "JUP")).toBe(false);
   });
 });
-
 
 describe("updatedLabel", () => {
   const now = Date.parse("2026-12-07T12:00:00Z");

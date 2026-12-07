@@ -11,7 +11,7 @@ export function formatUsdCompact(n: number | null): string {
   return n === null ? "—" : compactUsd.format(n);
 }
 
-/** Price with sensible precision, including sub-cent memecoin prices. */
+/** Price with sensible precision; tiny prices get subscript zeros ($0.0₃4967). Used for every price on the site. */
 export function formatPrice(n: number | null): string {
   if (n === null) return "—";
   if (n === 0) return "$0";
@@ -19,10 +19,10 @@ export function formatPrice(n: number | null): string {
   if (abs >= 1) {
     return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: abs >= 1000 ? 2 : 4 })}`;
   }
-  if (abs >= 0.0001) {
+  if (abs >= 0.001) {
     return `$${n.toLocaleString("en-US", { maximumSignificantDigits: 4 })}`;
   }
-  // e.g. 0.0000001234 -> $0.0₆1234 (subscript = count of leading zeros)
+  // Three or more leading zeros: 0.0004967 -> $0.0₃4967 (subscript = count of zeros after "0.")
   const exp = Math.floor(Math.log10(abs));
   const zeros = -exp - 1;
   const digits = Math.round(abs * 10 ** (-exp + 3)).toString().slice(0, 4);
