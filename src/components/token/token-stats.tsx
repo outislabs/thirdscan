@@ -31,18 +31,25 @@ export async function TokenStats({ network, token, now }: { network: NetworkId; 
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat label="Volume 24h">{formatUsdCompact(token.volume24hUsd)}</Stat>
-        <Stat label="Liquidity" hint={main ? `Main pool · ${main.dex?.name ?? main.name}` : undefined}>
-          {formatUsdCompact(main?.liquidityUsd ?? null)}
-        </Stat>
-        <Stat label="Change 1h">
-          <Change value={main?.priceChange.h1 ?? null} />
-        </Stat>
-        <Stat label="Market cap">{formatUsdCompact(token.marketCapUsd)}</Stat>
-        <Stat label="FDV">{formatUsdCompact(token.fdvUsd)}</Stat>
-        <Stat label="Pool age" hint="Oldest of the top pools">
-          {formatAge(oldest, now)}
-        </Stat>
+        {/* Tiles with no data are left out rather than shown as "—". */}
+        {token.volume24hUsd !== null && <Stat label="Volume 24h">{formatUsdCompact(token.volume24hUsd)}</Stat>}
+        {main?.liquidityUsd != null && (
+          <Stat label="Liquidity" hint={`Main pool · ${main.dex?.name ?? main.name}`}>
+            {formatUsdCompact(main.liquidityUsd)}
+          </Stat>
+        )}
+        {main?.priceChange.h1 != null && (
+          <Stat label="Change 1h">
+            <Change value={main.priceChange.h1} />
+          </Stat>
+        )}
+        {token.marketCapUsd !== null && <Stat label="Market cap">{formatUsdCompact(token.marketCapUsd)}</Stat>}
+        {token.fdvUsd !== null && <Stat label="FDV">{formatUsdCompact(token.fdvUsd)}</Stat>}
+        {oldest && formatAge(oldest, now) !== "—" && (
+          <Stat label="Pool age" hint="Oldest of the top pools">
+            {formatAge(oldest, now)}
+          </Stat>
+        )}
       </dl>
       {poolsError && <SectionError {...poolsError} />}
     </div>
