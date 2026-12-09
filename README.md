@@ -231,6 +231,16 @@ The query engine driven by a filter form instead of a question (`/screener`, `co
 - **Phones.** The form becomes a bottom sheet behind a "Filters" bar that shows how many filters are on and what they are; the sheet scrolls with Reset and Run screen pinned to its foot, and closes on Escape, the backdrop or a run. Without column headers, the sorts are a row of chips above the list (the active one flips direction), and each row's second figure is what the screen is sorted by (liquidity, FDV or market cap) instead of volume. Ask's phone list shows the same.
 - **Links with Ask.** Ask's results have "Open in Screener" (the same filters in the form), and the Screener has "Open in Ask" (`/ask?f=…`, chips with no AI parse) and a link to ask in plain English.
 
+## Sign-in (optional)
+
+Browsing is fully public; signing in only unlocks saved items. Sign-in is [Privy](https://privy.io): email or an external Solana wallet (Phantom, Solflare, Backpack…). No embedded wallets are created.
+
+- **Never in the way.** No page checks sign-in on the server. `AuthProvider` (`components/auth/`) renders the page straight away and loads the Privy SDK afterwards in the browser, beside the page rather than around it (`PrivyBridge`, `next/dynamic` with `ssr: false`), then reports the session through `useAuth()`. A "Sign in" tapped before the SDK has loaded opens as soon as it has.
+- **Where.** Sign in / the account menu (email or short wallet address, Sign out) sits at the right of the desktop top bar, and at the foot of the phone menu.
+- **Tokens.** The browser asks Privy for a short-lived access token and sends it as `Authorization: Bearer …` to `/api/me/*`. `requireUser` (`lib/auth/server.ts`) verifies it locally with `jose` and `PRIVY_VERIFICATION_KEY`: ES256 signature, issuer `privy.io`, audience = our app ID, expiry, and a `did:privy:` subject. That ID is the key for all user data. Failures are 401 (`missing`, `malformed`, `expired`, `invalid`), or 503 when the server has no key. `GET /api/me` returns the signed-in user's ID.
+- **Privy dashboard.** Allowed domains must include every origin the app runs on (`https://thirdscan.vercel.app`, `http://localhost:3002`); otherwise Privy refuses to load its login frame (`frame-ancestors`). Login methods: email and wallet, Solana only.
+- **Keys.** `NEXT_PUBLIC_PRIVY_APP_ID` is public. `PRIVY_APP_SECRET` and `PRIVY_VERIFICATION_KEY` are server-only and never get a `NEXT_PUBLIC_` prefix (see `.env.example`).
+
 ## Tokenized Stocks Radar
 
 `/stocks` compares tokenized stocks and ETFs on Solana with the real stock price.

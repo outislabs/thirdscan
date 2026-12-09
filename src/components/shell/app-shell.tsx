@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Wordmark } from "@/components/brand";
 import { CloseIcon, MenuIcon, SearchIcon } from "@/components/icons";
+import { AccountButton } from "@/components/auth/account-button";
 import { TokenSearch } from "@/components/token-search";
 import { pageTitle } from "./page-titles";
 import { SidebarContent } from "./sidebar";
@@ -64,7 +65,7 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             >
               <CloseIcon />
             </button>
-            <SidebarContent onNavigate={() => setDrawer(false)} />
+            <SidebarContent onNavigate={() => setDrawer(false)} account={<AccountButton variant="drawer" onAction={() => setDrawer(false)} />} />
           </div>
         </div>
       )}
@@ -99,7 +100,7 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
 
           {/* Desktop: breadcrumb, a centred global search (⌘K), network. */}
           <div className="mx-auto hidden h-14 max-w-[1400px] items-center gap-6 px-8 lg:flex">
-            <p className="flex w-[200px] min-w-0 shrink-0 items-center gap-1.5 text-[13px] text-subtle">
+            <p className="flex w-[300px] min-w-0 shrink-0 items-center gap-1.5 text-[13px] text-subtle">
               {section && (
                 <>
                   <span className="shrink-0">{section}</span>
@@ -111,12 +112,13 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             <div className="flex flex-1 justify-center">
               <TokenSearch shortcut className="w-full max-w-[520px]" />
             </div>
-            <div className="flex w-[200px] shrink-0 justify-end">
+            <div className="flex w-[300px] shrink-0 items-center justify-end gap-2">
               {/* Names the network the data covers; not a connection status, so no live/green signal. */}
               <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm text-muted">
                 <span aria-hidden className="size-1.5 rounded-full bg-accent" />
                 Solana
               </span>
+              <AccountButton />
             </div>
           </div>
         </header>

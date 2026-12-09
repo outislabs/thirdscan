@@ -46,7 +46,7 @@ function isActive(pathname: string, item: NavItem) {
 const itemClass = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm";
 
 /** Sidebar contents, shared by the fixed desktop sidebar and the mobile drawer. */
-export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+export function SidebarContent({ onNavigate, account }: { onNavigate?: () => void; account?: React.ReactNode }) {
   const pathname = usePathname();
   return (
     <div className="flex h-full flex-col px-4 pt-6 pb-5">
@@ -100,7 +100,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="panel mt-5 px-4 py-3.5 text-xs leading-relaxed text-muted">
+      {account && <div className="mt-5">{account}</div>}
+      <div className={`panel ${account ? "mt-3" : "mt-5"} px-4 py-3.5 text-xs leading-relaxed text-muted`}>
         Market data by{" "}
         <a
           href="https://www.coingecko.com/en/api"
