@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Skeleton } from "@/components/ui/card";
 import { Change } from "@/components/ui/change";
 import { StreamedSparkline } from "@/components/ui/sparkline";
+import { StarButton } from "@/components/watchlist/star-button";
 import type { PoolRow } from "@/lib/coingecko/normalize";
 import { formatAge, formatPrice, formatUsdCompact } from "@/lib/format";
 
@@ -31,7 +32,7 @@ function TokenCell({ pool }: { pool: PoolRow }) {
           {symbol.slice(0, 2)}
         </span>
       )}
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <div className="truncate font-medium">
           {base?.address ? (
             // The ::after overlay stretches the link over the whole row.
@@ -45,6 +46,13 @@ function TokenCell({ pool }: { pool: PoolRow }) {
         </div>
         {base?.name && <div className="truncate text-xs text-muted">{base.name}</div>}
       </div>
+      {base?.address && (
+        <StarButton
+          token={{ address: base.address, symbol, name: base.name, imageUrl: img ?? undefined }}
+          size={15}
+          className="-ml-1.5 shrink-0"
+        />
+      )}
     </div>
   );
 }

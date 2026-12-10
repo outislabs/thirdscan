@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { ArrowUpRightIcon } from "@/components/icons";
 import { CopyButton } from "@/components/ui/copy-button";
 import { TokenAvatar } from "@/components/ui/token-avatar";
+import { StarButton } from "@/components/watchlist/star-button";
 import { formatPercent, formatPrice, shortAddress, sameLabel } from "@/lib/format";
 import { NETWORKS, type NetworkId } from "@/lib/networks";
 import { buildSocialLinks } from "@/lib/social-links";
@@ -83,6 +84,7 @@ export function TokenHeader({ network, token }: { network: NetworkId; token: Tok
               {!sameLabel(token.name, token.symbol) && (
                 <span className="rounded-md bg-surface-3 px-2 py-0.5 text-xs font-medium text-muted">{token.symbol}</span>
               )}
+              <StarButton token={{ address: token.address, symbol: token.symbol, name: token.name, imageUrl: token.imageUrl }} size={19} className="-ml-1" />
             </h1>
             <div className="mt-1.5 flex items-center gap-2 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">

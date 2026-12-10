@@ -1,5 +1,6 @@
 import { AuthProvider } from "@/components/auth/auth-context";
 import { AppShell } from "@/components/shell/app-shell";
+import { WatchlistProvider } from "@/components/watchlist/watchlist-context";
 import { TTL } from "@/lib/coingecko";
 
 /**
@@ -9,7 +10,9 @@ import { TTL } from "@/lib/coingecko";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <AppShell trendingRefreshSeconds={TTL.onchain}>{children}</AppShell>
+      <WatchlistProvider>
+        <AppShell trendingRefreshSeconds={TTL.onchain}>{children}</AppShell>
+      </WatchlistProvider>
     </AuthProvider>
   );
 }

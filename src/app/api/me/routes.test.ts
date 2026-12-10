@@ -14,6 +14,10 @@ vi.mock("@/lib/user-data/store", async (orig) => {
   return { ...mod, userStore: proxy };
 });
 
+vi.mock("@/lib/watchlist/market", () => ({
+  loadWatchlistRows: async (items: { address: string }[]) => items.map((i) => ({ ...i, priceUsd: 1, change24hPct: 2, liquidityUsd: 3, volume24hUsd: 4, safety: null })),
+}));
+
 const APP_ID = "test-app-id";
 const ALICE = "did:privy:alice1";
 const BOB = "did:privy:bob2";
@@ -64,6 +68,8 @@ describe("/api/me/watchlist", () => {
 
     const aliceList = await (await watchlist.GET(req("GET", "/api/me/watchlist", "alice"), undefined)).json();
     expect(aliceList.items.map((i: { address: string }) => i.address)).toEqual([A]);
+    const withMarket = await (await watchlist.GET(req("GET", "/api/me/watchlist?with=market", "alice"), undefined)).json();
+    expect(withMarket.items[0]).toMatchObject({ address: A, priceUsd: 1, change24hPct: 2 });
     const bobList = await (await watchlist.GET(req("GET", "/api/me/watchlist", "bob"), undefined)).json();
     expect(bobList.items).toEqual([]);
 

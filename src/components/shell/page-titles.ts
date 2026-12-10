@@ -31,6 +31,9 @@ function pageTitleBase(pathname: string, trendingRefreshSeconds: number): PageTi
   if (pathname === "/screener") {
     return { section: "Overview", title: "Screener", subtitle: "Filter Solana tokens and tokenized stocks on live market data" };
   }
+  if (pathname === "/watchlist") {
+    return { section: "Overview", title: "Watchlist", subtitle: "Tokens you starred, with live price, liquidity and safety" };
+  }
   if (pathname === "/ask") {
     return { section: "Tools", title: "Ask Thirdscan", subtitle: "Plain-English questions about Solana tokens, answered from live market data" };
   }

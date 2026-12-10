@@ -18,6 +18,7 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: "Pulse", href: "/pulse" },
       { label: "Screener", href: "/screener" },
+      { label: "Watchlist", href: "/watchlist" },
     ],
   },
   {

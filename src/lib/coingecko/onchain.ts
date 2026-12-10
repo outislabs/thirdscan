@@ -106,7 +106,7 @@ export function getToken(
 export function getTokens(
   network: NetworkId,
   addresses: string[],
-  opts: { revalidate?: number } = {},
+  opts: { revalidate?: number; includeTopPools?: boolean } = {},
 ) {
   const { onchainId } = getNetwork(network);
   if (addresses.length === 0) return Promise.resolve({ data: [] } as JsonApiList<TokenResource>);
@@ -114,7 +114,12 @@ export function getTokens(
   const joined = addresses.map(encodeURIComponent).join(",");
   return cgFetch<JsonApiList<TokenResource>>(
     `/onchain/networks/${onchainId}/tokens/multi/${joined}`,
-    { revalidate: opts.revalidate ?? TTL.onchain, tags: [`tokens:${network}`] },
+    {
+      // top_pools adds each token's main pool (with its price change) to `included`.
+      ...(opts.includeTopPools ? { params: { include: "top_pools" } } : {}),
+      revalidate: opts.revalidate ?? TTL.onchain,
+      tags: [`tokens:${network}`],
+    },
   );
 }
 

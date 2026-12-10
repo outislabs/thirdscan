@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Change } from "@/components/ui/change";
 import { SafetyBadge } from "@/components/ui/safety-badge";
 import { TokenAvatar } from "@/components/ui/token-avatar";
+import { StarButton } from "@/components/watchlist/star-button";
 import { formatPercent, formatPrice, formatUsdCompact } from "@/lib/format";
 import { contextColumn, type ContextColumn } from "@/lib/query/columns";
 import { changeWindowOf, type QueryFilters, type SortKey } from "@/lib/query/schema";
@@ -101,6 +102,8 @@ const SORT_LINE: Partial<Record<SortKey, (r: ResultRow) => string>> = {
   market_cap: (r) => `${formatUsdCompact(r.marketCapUsd)} mcap`,
 };
 
+const starToken = (r: ResultRow) => ({ address: r.address, symbol: r.symbol, name: r.name, imageUrl: r.imageUrl });
+
 function TokenCell({ row }: { row: ResultRow }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
@@ -146,10 +149,13 @@ export function ResultsTable({ rows, filters, sortHref }: { rows: ResultRow[]; f
               return (
                 <tr key={r.address} className="group relative transition-colors hover:bg-row-hover">
                   <td className="num py-3 pl-5 text-xs text-subtle">{i + 1}</td>
-                  <td className="max-w-[260px] px-3 py-3">
-                    <Link href={`/token/${r.address}`} className="after:absolute after:inset-0">
-                      <TokenCell row={r} />
-                    </Link>
+                  <td className="max-w-[280px] px-3 py-3">
+                    <span className="flex items-center gap-1">
+                      <Link href={`/token/${r.address}`} className="min-w-0 after:absolute after:inset-0">
+                        <TokenCell row={r} />
+                      </Link>
+                      <StarButton token={starToken(r)} size={15} className="shrink-0" />
+                    </span>
                   </td>
                   <td className="px-3 py-3 text-[13px] whitespace-nowrap text-muted">
                     {sector ? (
@@ -196,8 +202,8 @@ export function ResultsTable({ rows, filters, sortHref }: { rows: ResultRow[]; f
               <span className="num">{formatUsdCompact(r.volume24hUsd)} vol</span>
             );
           return (
-            <li key={r.address}>
-              <Link href={`/token/${r.address}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-row-hover">
+            <li key={r.address} className="flex items-center transition-colors hover:bg-row-hover">
+              <Link href={`/token/${r.address}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
                 <span className="num w-4 shrink-0 text-[11px] text-subtle">{i + 1}</span>
                 <TokenAvatar src={r.imageUrl} symbol={r.symbol} size={32} />
                 <span className="min-w-0 flex-1">
@@ -210,6 +216,7 @@ export function ResultsTable({ rows, filters, sortHref }: { rows: ResultRow[]; f
                 </span>
                 <SafetyBadge score={r.safety?.score ?? null} />
               </Link>
+              <StarButton token={starToken(r)} size={15} className="mr-2 shrink-0" />
             </li>
           );
         })}

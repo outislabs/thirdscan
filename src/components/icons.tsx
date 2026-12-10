@@ -77,3 +77,13 @@ export function LogoMark({ size = 28 }: { size?: number }) {
     </svg>
   );
 }
+
+/** Watchlist star; `filled` for a saved token. */
+export const StarIcon = ({ filled = false, ...p }: IconProps & { filled?: boolean }) => (
+  <Icon {...p}>
+    <path
+      d="M12 3.5l2.6 5.3 5.9.86-4.25 4.14 1 5.86L12 16.9l-5.25 2.76 1-5.86L3.5 9.66l5.9-.86L12 3.5z"
+      fill={filled ? "currentColor" : "none"}
+    />
+  </Icon>
+);

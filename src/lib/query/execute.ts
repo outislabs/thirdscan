@@ -88,6 +88,9 @@ const cachedSafety = unstable_cache(
   { revalidate: SAFETY_TTL_SECONDS },
 );
 
+/** The same cached score, for the watchlist. */
+export const tokenSafety = (address: string) => cachedSafety(address);
+
 export const defaultDeps: QueryDeps = {
   megafilter: (params) => getPoolsMegafilter(params, TTL.onchain),
   sectorMembers: cachedSectorMembers,

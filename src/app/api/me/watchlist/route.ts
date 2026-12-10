@@ -1,9 +1,17 @@
 import { userStore } from "@/lib/user-data/store";
+import { loadWatchlistRows } from "@/lib/watchlist/market";
 import { BadRequestError, jsonNoStore, readJson, userRoute } from "@/lib/user-data/route";
 import { isSolanaAddress, parseWatchlistAdd } from "@/lib/user-data/validate";
 
-/** GET /api/me/watchlist -> the signed-in user's tokens, newest first. */
-export const GET = userRoute(async (_req, user) => jsonNoStore({ items: await userStore.listWatchlist(user.userId) }));
+/**
+ * GET /api/me/watchlist -> the signed-in user's tokens, newest first.
+ * `?with=market` adds price, 24h change, liquidity, volume and safety (Watchlist page).
+ */
+export const GET = userRoute(async (req, user) => {
+  const items = await userStore.listWatchlist(user.userId);
+  if (new URL(req.url).searchParams.get("with") !== "market") return jsonNoStore({ items });
+  return jsonNoStore({ items: await loadWatchlistRows(items) });
+});
 
 /** POST /api/me/watchlist {address, symbol?, name?, imageUrl?} -> 201 added, 200 already there. */
 export const POST = userRoute(async (req, user) => {
