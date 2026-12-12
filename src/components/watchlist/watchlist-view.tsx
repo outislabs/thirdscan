@@ -32,8 +32,8 @@ export function WatchlistView() {
     authFetch("/api/me/watchlist?with=market")
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
-        const { rows } = (await res.json()) as { rows: WatchlistRow[] };
-        if (live) setLoad({ state: "ready", rows });
+        const { items } = (await res.json()) as { items: WatchlistRow[] };
+        if (live) setLoad({ state: "ready", rows: items });
       })
       .catch(() => live && setLoad((prev) => (prev.state === "ready" ? prev : { state: "error" })));
     return () => {
