@@ -2,11 +2,13 @@
 
 Data and intelligence platform for Solana tokens, powered by the [CoinGecko API](https://docs.coingecko.com).
 
+Everything is public. Signing in (optional, email or a Solana wallet via Privy) adds a watchlist, watchlist signals on Pulse and /signals, and saved Ask and Screener screens; see [Sign-in](#sign-in-optional).
+
 Built with Next.js (App Router), TypeScript and Tailwind CSS. Deployed on Vercel.
 
 ## Getting started
 
-Requires Node.js 20.9+ and a CoinGecko **Pro** API key (Analyst plan). An Anthropic API key is optional; it powers the AI summary on token pages. A free Finnhub API key provides real stock prices for the Tokenized Stocks Radar. A free Supabase project stores the daily sector snapshots behind the Sector Rotation history.
+Requires Node.js 20.9+ and a CoinGecko **Pro** API key (Analyst plan). An Anthropic API key is optional; it powers the AI summary on token pages. A free Finnhub API key provides real stock prices for the Tokenized Stocks Radar. A free Supabase project stores the daily sector snapshots behind the Sector Rotation history, the signals and signed-in users' data. A Privy app is optional; without one, the Sign in button, stars and Save are simply hidden.
 
 ```bash
 npm install
@@ -24,7 +26,7 @@ npm run dev                  # http://localhost:3000
 
 ### Deploying to Vercel
 
-Import the repo in Vercel and add `COINGECKO_API_KEY`, `ANTHROPIC_API_KEY`, `FINNHUB_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` under **Settings → Environment Variables** (Production and Preview). `vercel.json` registers the daily sector snapshot cron. For the snapshot table, see [Sector Rotation](#sector-rotation).
+Import the repo in Vercel and add `COINGECKO_API_KEY`, `ANTHROPIC_API_KEY`, `FINNHUB_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` and, for sign-in, `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` and `PRIVY_VERIFICATION_KEY` under **Settings → Environment Variables** (Production and Preview). `vercel.json` registers the daily sector snapshot cron. For the snapshot table, see [Sector Rotation](#sector-rotation).
 
 ## Brand
 
@@ -52,6 +54,7 @@ src/
       stocks/                 Tokenized Stocks Radar
       sectors/                Sector Rotation
       signals/                Signal history (filters in the URL, day groups, paging)
+      watchlist/              Starred tokens and saved screens (signed in)
     api/                      Route handlers (JSON, server-side only)
       networks/[network]/pools/trending
       networks/[network]/pools/new
@@ -64,6 +67,10 @@ src/
       cron/sector-backfill      One-off estimated 30-day history (CRON_SECRET)
       cron/signals              Signal detection, every 10 min via Supabase pg_cron (CRON_SECRET)
       signals                   Signal feed (newest first, filter + cursor)
+      me                        Signed-in user's ID (Privy bearer token on every /api/me route)
+      me/watchlist              Watchlist (GET with ?with=market, POST, DELETE)
+      me/signals                Signals for the user's watchlist tokens
+      me/screens, me/screens/[id]  Saved screens (list, create, rename, delete)
       categories
   components/                 UI (shell, landing, search, tables, token page cards)
   lib/
@@ -80,6 +87,9 @@ src/
     sectors/                  Sector membership, overview, snapshots, history
     signals/                  Signals engine: config, pure detectors, dedupe, schedule, store, runner
     supabase/                 Server-only Supabase REST client
+    auth/                     Privy access-token verification (jose), account label
+    user-data/                Per-user store (watchlist, saved screens), validation, route wrapper
+    watchlist/                Watchlist rows with live market data and safety
     token-markets.ts          Solana DEX price/volume/liquidity for many tokens
     cron-auth.ts              CRON_SECRET check for cron routes
     rate-limit.ts             In-memory sliding-window rate limiter
@@ -180,7 +190,7 @@ The home page (`/`) is a summary of what's happening on Solana now. Everything o
 - **Market brief.** Claude Haiku 5.5 (the same server-only client and rules as the token page's AI summary) reads the latest run stats and the newest notable signals and writes a one- or two-sentence lead. It also picks the three stats that back it up and adds a short note to each. The model only picks stats by id from a list built in `lib/ai/brief-input.ts`, so the values on screen always come from the data. A lead with a number that isn't in the input is rejected. Output uses a JSON schema (`output_config.format`) at low effort. One brief is shared by everyone and cached for 30 minutes (`unstable_cache`). Its data reads get 12 s and one retry. There is one brief per 30-minute slot: the slot is part of the cache key, so the first read in a new slot generates the brief in the foreground (the card streams in its own Suspense boundary). Entries live 90 minutes, so they are never served stale. If a slot's generation fails, the previous slot's brief is shown.
   - **Why it was "Updated 15h ago" in production.** It had one key with a 30-minute `revalidate`. Past that, Next serves the old value and regenerates in the background, but only keeps the function alive for background work queued before a page starts streaming. The brief is read later, in a streamed Suspense boundary, so the regeneration was dropped and the old brief stayed until a deploy changed the key. The earlier fix (the cron reading the cache) couldn't help: `unstable_cache` keys include the compiled callback, which differs between the page bundle and route bundles. Checked on production at 11:44 UTC on 7 Dec, the cron route's entry was from 11:23 while Pulse showed its own from 11:10.
   - **Monitoring.** Every 10 minutes the signals cron loads `/pulse` like a visitor. That warms each new slot, so visitors don't wait for generation, and it checks the brief time on the page. A brief over an hour old logs `[market-brief] STALE: N min old` as an error, at most every 10 minutes per instance, from both Pulse and the cron; set a Vercel log alert on that text. `GET /api/cron/brief` (with `CRON_SECRET`) reports the brief Pulse shows and its age, and `?generate=1` times an uncached generation. If a call fails, the last good brief is shown and Claude isn't called again from that instance for 2 minutes; with no brief to fall back on, the card says it's unavailable and the rest of the page is unaffected. Cost: at most ~1.5K Haiku calls a month.
-- **Live signals.** At most 8 rows, with All / Tokens / Stocks / Risk filters (kept in the URL as `?feed=risk`) and a link to all signals. The feed reads the newest 60 and compacts them (`lib/signals/feed.ts`): new pools under $250K liquidity fold into one row per hour (the count and the biggest by liquidity, linking to new-pool signals), pools at $250K or more stay individual, and only the newest off-hours stock digest is shown. `/signals` still lists every signal. Polls `/api/signals` every 30 s while the tab is visible; new rows fade in.
+- **Live signals.** At most 8 rows, with All / Tokens / Stocks / Risk filters (kept in the URL as `?feed=risk`) plus Watchlist for signed-in users (see [Sign-in](#sign-in-optional)) and a link to all signals. The feed reads the newest 60 and compacts them (`lib/signals/feed.ts`): new pools under $250K liquidity fold into one row per hour (the count and the biggest by liquidity, linking to new-pool signals), pools at $250K or more stay individual, and only the newest off-hours stock digest is shown. `/signals` still lists every signal. Polls `/api/signals` every 30 s while the tab is visible; new rows fade in.
 - **Right column.** Sector heatmap (tiles sized by share of volume, tinted by change vs the day-old snapshot), the biggest off-hours stock moves, and the three trending tokens with the lowest safety score.
 - **States.** Each section has its own loading skeleton. Page and feed reads give up after 4 s; the server then serves the last good copy it read (in memory, per server instance) and the feed header says "Delayed" with its age. Only with nothing cached, or if Supabase isn't set up, do the sections show an error, and the page keeps retrying (it refreshes every 60 s).
 
