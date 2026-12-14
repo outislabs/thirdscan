@@ -167,7 +167,9 @@ export function SignalsFeedSkeleton() {
 const muted = (color: string) => `color-mix(in srgb, ${color} 70%, var(--color-surface-2))`;
 
 function ShareRow({ s }: { s: SectorShareStat }) {
-  const change = s.prevSharePct !== null ? s.sharePct - s.prevSharePct : null;
+  const raw = s.prevSharePct !== null ? s.sharePct - s.prevSharePct : null;
+  // Under a twentieth of a point reads as no change: neutral, not "+0.0" in green.
+  const change = raw !== null && Math.abs(raw) < 0.05 ? 0 : raw;
   return (
     <li>
       <Link
@@ -183,8 +185,8 @@ function ShareRow({ s }: { s: SectorShareStat }) {
         <span aria-hidden className="h-1 overflow-hidden rounded-full bg-surface-3">
           <span className="block h-full rounded-full bg-white/35" style={{ width: `${Math.max(s.sharePct, 1)}%` }} />
         </span>
-        <span className={`num text-right text-[11px] ${change === null ? "text-subtle" : toneOf(change)}`}>
-          {change === null ? "—" : signed(change, 1, "")}
+        <span className={`num text-right text-[11px] ${change === null || change === 0 ? "text-subtle" : toneOf(change)}`}>
+          {change === null ? "—" : change === 0 ? "0.0" : signed(change, 1, "")}
         </span>
       </Link>
     </li>
