@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRightIcon } from "@/components/icons";
 import type { ReactNode } from "react";
 import { Card, SectionError, Skeleton, StateCard } from "@/components/ui/card";
 import { formatAge } from "@/lib/format";
@@ -46,21 +47,22 @@ function Updated({ at, now, prefix = "Updated" }: { at: string | null; now: numb
 
 // ---------- KPI tiles ----------
 
-function Tile({ label, value, sub, subClass = "text-muted" }: { label: string; value: ReactNode; sub: ReactNode; subClass?: string }) {
+/** A KPI: quiet label, the figure in neutral mono, a note in sans where only a change is coloured. */
+function Tile({ label, value, sub }: { label: string; value: ReactNode; sub: ReactNode }) {
   return (
     <div className="card min-w-0 px-3 py-3 sm:px-5 sm:py-5">
       <p className="label-caps sm:truncate">{label}</p>
-      <p className="num mt-2 text-[24px] leading-none font-medium tracking-tight sm:mt-2.5 sm:text-[30px]">{value}</p>
-      <p className={`num mt-2 text-xs sm:mt-2.5 sm:truncate ${subClass}`}>{sub}</p>
+      <p className="num mt-2 text-[24px] leading-none font-medium tracking-tight sm:mt-3 sm:text-[30px]">{value}</p>
+      <p className="mt-2 text-xs text-muted tabular-nums sm:mt-3 sm:truncate">{sub}</p>
     </div>
   );
 }
 
-const BAND: Record<Rating, { label: string; className: string }> = {
-  lower: { label: "Lower-risk band", className: "text-up" },
-  caution: { label: "Caution band", className: "text-warn" },
-  high: { label: "High-risk band", className: "text-down" },
-  unknown: { label: "Not enough data", className: "text-muted" },
+const BAND: Record<Rating, { label: string; dot: string }> = {
+  lower: { label: "Lower-risk band", dot: "bg-up" },
+  caution: { label: "Caution band", dot: "bg-warn" },
+  high: { label: "High-risk band", dot: "bg-down" },
+  unknown: { label: "Not enough data", dot: "bg-muted" },
 };
 
 export async function KpiTiles() {
@@ -79,14 +81,20 @@ export async function KpiTiles() {
           <Tile
             label="Tracked DEX volume · 24h"
             value={sectors ? usd.format(sectors.totalVolumeUsd) : "—"}
-            sub={volChange !== null ? `${signed(volChange)} vs yesterday` : "Six tracked sectors"}
-            subClass={toneOf(volChange)}
+            sub={
+              volChange !== null ? (
+                <>
+                  <span className={`num ${toneOf(volChange)}`}>{signed(volChange)}</span> vs yesterday
+                </>
+              ) : (
+                "Six tracked sectors"
+              )
+            }
           />
           <Tile
             label="Signals · 24h"
             value={int.format(counts24h.total)}
             sub={`${int.format(counts24h.high)} high priority`}
-            subClass={counts24h.high > 0 ? "text-accent" : "text-muted"}
           />
           <Tile
             label="New pools · 1h"
@@ -100,8 +108,16 @@ export async function KpiTiles() {
           <Tile
             label="Avg safety · trending"
             value={slow?.avgSafety ?? "—"}
-            sub={slow?.avgSafety != null ? `${band.label} · ${slow.scoredTokens} tokens` : "Waiting for the first run"}
-            subClass={band.className}
+            sub={
+              slow?.avgSafety != null ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${band.dot}`} />
+                  {band.label} · {slow.scoredTokens} tokens
+                </span>
+              ) : (
+                "Waiting for the first run"
+              )
+            }
           />
         </div>
       );
@@ -147,11 +163,18 @@ export function SignalsFeedSkeleton() {
 
 // ---------- sector heatmap ----------
 
-/** Tile tint: green/red by share change, stronger for bigger moves; neutral without a baseline. */
-function tint(change: number | null): string {
-  if (change === null || Math.abs(change) < 0.05) return "var(--color-surface-2)";
-  const strength = Math.min(8 + Math.abs(change) * 6, 30);
-  return `color-mix(in srgb, var(--color-${change > 0 ? "up" : "down"}) ${strength}%, var(--color-surface-2))`;
+/**
+ * Tile surface: dark, with a faint tint and a thin edge in the direction's
+ * colour (stronger for bigger moves); plain without a baseline.
+ */
+function tileStyle(change: number | null): React.CSSProperties {
+  if (change === null || Math.abs(change) < 0.05) return { background: "var(--color-surface-2)" };
+  const c = `var(--color-${change > 0 ? "up" : "down"})`;
+  const edge = Math.min(35 + Math.abs(change) * 12, 80);
+  return {
+    background: `color-mix(in srgb, ${c} ${Math.min(3 + Math.abs(change), 8)}%, var(--color-surface-2))`,
+    boxShadow: `inset 2px 0 0 color-mix(in srgb, ${c} ${edge}%, transparent)`,
+  };
 }
 
 function HeatTile({ s, tall }: { s: SectorShareStat; tall: boolean }) {
@@ -160,14 +183,11 @@ function HeatTile({ s, tall }: { s: SectorShareStat; tall: boolean }) {
     <Link
       href="/sectors"
       aria-label={`${s.name}: ${s.sharePct.toFixed(1)}% of volume${change !== null ? `, ${signed(change, 1, " points")}` : ""}`}
-      className={`flex min-w-0 flex-col justify-between rounded-xl border border-border p-2.5 transition-[filter] hover:brightness-125 ${tall ? "h-32" : "h-[68px]"}`}
-      style={{ background: tint(change), flexGrow: Math.max(s.sharePct, 4), flexBasis: 0 }}
+      className={`flex min-w-0 flex-col justify-between gap-1 overflow-hidden rounded-xl border border-border p-2.5 transition-colors hover:border-border-strong ${tall ? "min-h-32" : "min-h-[68px]"}`}
+      style={{ ...tileStyle(change), flexGrow: Math.max(s.sharePct, 4), flexBasis: 0 }}
     >
-      <span className="flex items-center gap-1.5 truncate text-xs">
-        <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: s.color }} />
-        {s.name.replace("Tokenized stocks", "Stocks")}
-      </span>
-      <span className="flex items-end justify-between gap-1">
+      <span className="truncate text-xs text-muted">{s.name.replace("Tokenized stocks", "Stocks")}</span>
+      <span className="flex flex-wrap items-baseline justify-between gap-x-1.5">
         <span className="num text-[15px] font-medium">{s.sharePct.toFixed(1)}%</span>
         {change !== null && <span className={`num text-[11px] ${toneOf(change)}`}>{signed(change, 1, "")}</span>}
       </span>
@@ -259,8 +279,8 @@ export async function StocksOffHours() {
           )}
           <div className="flex items-center justify-between">
             <Updated at={runs.slow.finishedAt} now={now} />
-            <Link href="/stocks" className="mt-4 text-[11px] text-muted hover:text-foreground">
-              Full radar →
+            <Link href="/stocks" className="mt-4 inline-flex items-center gap-1 text-xs text-muted hover:text-foreground">
+              Full radar <ArrowRightIcon size={12} />
             </Link>
           </div>
         </Card>

@@ -39,13 +39,17 @@ function PressureRow({ label, a }: { label: string; a: SideActivity | null }) {
             <div className="bg-up/80" style={{ width: `${share}%` }} />
             <div className="flex-1 bg-down/70" />
           </div>
-          <div className="num mt-2 flex justify-between text-xs">
-            <span className="text-up">{Math.round(share)}% bought</span>
-            <span className="text-down">{Math.round(100 - share)}% sold</span>
+          <div className="mt-2 flex justify-between text-xs text-muted">
+            <span>
+              <span className="num text-up">{Math.round(share)}%</span> bought
+            </span>
+            <span>
+              <span className="num text-down">{Math.round(100 - share)}%</span> sold
+            </span>
           </div>
         </>
       )}
-      <p className="num mt-1.5 text-[11px] text-subtle">
+      <p className="mt-1.5 text-[11px] text-subtle tabular-nums">
         {int.format(a.buyers)} buyers · {int.format(a.sellers)} sellers · {int.format(a.buys)} buys · {int.format(a.sells)} sells
       </p>
     </div>

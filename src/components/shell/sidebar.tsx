@@ -67,7 +67,7 @@ export function SidebarContent({ onNavigate, account }: { onNavigate?: () => voi
                       <span aria-disabled="true" className={`${itemClass} cursor-default text-subtle`}>
                         <span aria-hidden className="size-1.5 rounded-full bg-border-strong" />
                         {item.label}
-                        <span className="ml-auto rounded-md border border-border px-1.5 py-px text-[10px] tracking-wide text-subtle uppercase">
+                        <span className="ml-auto rounded-md border border-border px-1.5 py-px text-[11px] text-subtle">
                           Soon
                         </span>
                       </span>

@@ -76,11 +76,22 @@ export function TypeBadge({ signal }: { signal: Pick<Signal, "type" | "direction
   return (
     <span className="inline-flex items-center gap-2">
       <span
-        className={`inline-flex h-6 items-center rounded-md px-2 font-mono text-[10px] font-medium tracking-[0.06em] whitespace-nowrap uppercase ${BADGE[tone]}`}
+        className={`inline-flex h-6 items-center rounded-md px-2 text-[12px] font-medium whitespace-nowrap ${BADGE[tone]}`}
       >
         {label}
       </span>
       <SeverityTicks severity={signal.severity} tone={tone} />
+    </span>
+  );
+}
+
+/** "76% buy": the figure in mono and coloured, a trailing word in quiet sans. */
+function MetricValue({ display, className }: { display: string; className: string }) {
+  const m = /^(\S+)\s+([A-Za-z][A-Za-z ]*)$/.exec(display);
+  return (
+    <span className="text-sm whitespace-nowrap">
+      <span className={`num ${className}`}>{m ? m[1] : display}</span>
+      {m && <span className="ml-1 text-[13px] text-muted">{m[2]}</span>}
     </span>
   );
 }
@@ -119,7 +130,7 @@ export function SignalRow({
           <span className="mt-0.5 block truncate text-[13px] text-muted">{s.detail}</span>
         </span>
         <span className="flex flex-col items-end gap-0.5 self-start sm:self-center">
-          <span className={`num text-sm whitespace-nowrap ${METRIC[s.metric.tone]}`}>{s.metric.display}</span>
+          <MetricValue display={s.metric.display} className={METRIC[s.metric.tone]} />
           <span className="num text-[11px] whitespace-nowrap text-subtle sm:hidden">{time?.label ?? age}</span>
         </span>
         <time dateTime={s.detectedAt} title={time?.title} className="num hidden text-right text-xs whitespace-nowrap text-subtle sm:block">

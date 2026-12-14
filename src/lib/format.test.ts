@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPrice, sameLabel, updatedLabel } from "./format";
+import { formatPrice, sameLabel, splitFigure, updatedLabel } from "./format";
 
 describe("formatPrice", () => {
   it("uses subscript zeros from three leading zeros", () => {
@@ -39,5 +39,14 @@ describe("updatedLabel", () => {
     expect(updatedLabel("2026-12-07T11:55:00Z", now)).toBe("Updated 5m ago");
     expect(updatedLabel("2026-12-07T09:00:00Z", now)).toBe("Updated 3h ago");
     expect(updatedLabel(null, now)).toBe("Updated recently");
+  });
+});
+
+describe("splitFigure", () => {
+  it("separates the words before the first number", () => {
+    expect(splitFigure("Memes -4.3 pts")).toEqual({ subject: "Memes", figure: "-4.3 pts" });
+    expect(splitFigure("BRUME 63/100")).toEqual({ subject: "BRUME", figure: "63/100" });
+    expect(splitFigure("$145M")).toEqual({ subject: "", figure: "$145M" });
+    expect(splitFigure("No data")).toEqual({ subject: "", figure: "No data" });
   });
 });

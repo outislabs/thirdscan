@@ -7,7 +7,7 @@ import { updatedLabel } from "@/lib/format";
 import type { NetworkId } from "@/lib/networks";
 
 const TITLE = (
-  <span className="flex items-center gap-2 text-[11px] font-medium tracking-[0.08em] text-accent uppercase">
+  <span className="flex items-center gap-2 text-[13px] font-medium text-accent">
     <SparkleIcon size={14} />
     AI insight
   </span>

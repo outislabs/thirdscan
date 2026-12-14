@@ -147,7 +147,7 @@ export function SavedScreens() {
                   <Link href={screenHref(s)} className="group min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className="truncate font-medium group-hover:underline group-hover:underline-offset-2">{s.name}</span>
-                      <span className="shrink-0 rounded border border-border px-1.5 text-[10px] tracking-wide text-muted uppercase">
+                      <span className="shrink-0 rounded border border-border px-1.5 text-[11px] text-muted">
                         {s.kind === "ask" ? "Ask" : "Screener"}
                       </span>
                     </span>

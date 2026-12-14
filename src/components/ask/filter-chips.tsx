@@ -74,7 +74,7 @@ export function FilterChips({ question, filters, edited }: { question: string; f
         {chips.map((c) => (
           <span
             key={c.field}
-            className={`num inline-flex items-center rounded-md border text-[12px] transition-colors ${
+            className={`inline-flex items-center rounded-md border text-[12px] tabular-nums transition-colors ${
               open === c.field ? "border-white/25 bg-surface-3 text-foreground" : "border-border-strong bg-surface-2 text-muted"
             }`}
           >

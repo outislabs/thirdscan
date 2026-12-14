@@ -213,7 +213,7 @@ export async function AskResults({ q, f }: { q: string; f: string | undefined })
 }
 
 const SUMMARY_LABEL = (
-  <p className="flex items-center gap-2 text-[11px] font-medium tracking-[0.08em] text-accent uppercase">
+  <p className="flex items-center gap-2 text-[13px] font-medium text-accent">
     <SparkleIcon size={14} />
     AI summary
   </p>

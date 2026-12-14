@@ -66,7 +66,7 @@ function Premium({ row, marketOpen }: { row: RadarRow; marketOpen: boolean }) {
     return (
       <span className="num inline-flex items-center gap-1.5 text-muted" title="Gap over 20%: the token may not equal one share, or the pairing is off.">
         {formatPercent(row.premiumPct)}
-        <span className="rounded-md border border-border-strong px-1.5 py-0.5 text-[10px] tracking-wide uppercase">check ratio</span>
+        <span className="rounded-md border border-border-strong px-1.5 py-0.5 text-[11px]">check ratio</span>
       </span>
     );
   }

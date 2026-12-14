@@ -72,3 +72,13 @@ export function updatedLabel(iso: string | null, now = Date.now()): string {
   if (ms < 60_000) return "Updated just now";
   return `Updated ${formatAge(iso, now)} ago`;
 }
+
+/**
+ * "Memes -4.3 pts" -> { subject: "Memes", figure: "-4.3 pts" }: the words
+ * before the first number, so a label can be sans and the figure mono.
+ */
+export function splitFigure(value: string): { subject: string; figure: string } {
+  const m = /^(.*?)\s*([+\-\u2212$]?\d[\s\S]*)$/.exec(value.trim());
+  if (!m || !m[1]) return { subject: "", figure: value.trim() };
+  return { subject: m[1], figure: m[2] };
+}

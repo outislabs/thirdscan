@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CloseIcon, StarIcon } from "@/components/icons";
+import { ArrowRightIcon, CloseIcon, StarIcon } from "@/components/icons";
 import { Skeleton, StateCard } from "@/components/ui/card";
 import { SIGNALS_CONFIG } from "@/lib/signals/config";
 import {
@@ -54,8 +54,8 @@ export async function SignalHistorySection({ filters }: { filters: SignalFilters
             <h2 id="highlights-title" className="text-[15px] font-medium tracking-tight">
               High priority · last 24h
             </h2>
-            <Link href={filtersHref({ ...filters, priority: "high" })} scroll={false} className="text-xs text-muted hover:text-foreground">
-              All {int.format(counts24h.high)} →
+            <Link href={filtersHref({ ...filters, priority: "high" })} scroll={false} className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground">
+              All <span className="tabular-nums">{int.format(counts24h.high)}</span> <ArrowRightIcon size={12} />
             </Link>
           </header>
           <ul className="divide-y divide-border border-t border-border">

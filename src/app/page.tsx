@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Wordmark } from "@/components/brand";
 import Link from "next/link";
+import { ArrowRightIcon } from "@/components/icons";
 import { Suspense } from "react";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { LandingDemo, LandingDemoSkeleton, LandingStats, LandingStatsSkeleton } from "@/components/landing/landing-live";
@@ -120,7 +121,7 @@ export default function LandingPage() {
 
         {/* Product */}
         <section id="product" className="mx-auto mt-24 max-w-[1040px] scroll-mt-20 px-5 sm:mt-32 sm:px-8">
-          <p className="text-[13px] font-medium tracking-[0.08em] text-accent uppercase">The product</p>
+          <p className="text-[13px] font-medium text-accent">The product</p>
           <h2 className="mt-3 text-[32px] leading-tight font-medium tracking-[-0.03em] sm:text-[40px]">Not more charts. Answers.</h2>
           <p className="mt-3 max-w-[480px] text-[15px] leading-relaxed text-muted">
             Every screen tells you what changed and why it matters, backed by the data underneath.
@@ -132,8 +133,8 @@ export default function LandingPage() {
                   <span className="num text-xs text-accent">{String(i + 1).padStart(2, "0")}</span>
                   <span className="mt-4 text-[17px] font-medium tracking-tight">{f.title}</span>
                   <span className="mt-2 text-[13.5px] leading-relaxed text-muted">{f.body}</span>
-                  <span aria-hidden className="mt-auto pt-5 text-xs text-subtle transition-colors group-hover:text-accent">
-                    Open →
+                  <span aria-hidden className="mt-auto inline-flex items-center gap-1 pt-5 text-xs text-subtle transition-colors group-hover:text-accent">
+                    Open <ArrowRightIcon size={12} />
                   </span>
                 </Link>
               </li>
@@ -144,7 +145,7 @@ export default function LandingPage() {
         {/* How it works */}
         <section id="how" className="mx-auto mt-24 grid max-w-[1040px] scroll-mt-20 gap-10 px-5 sm:mt-32 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
           <div>
-            <p className="text-[13px] font-medium tracking-[0.08em] text-accent uppercase">How it works</p>
+            <p className="text-[13px] font-medium text-accent">How it works</p>
             <h2 className="mt-3 text-[32px] leading-tight font-medium tracking-[-0.03em] sm:text-[40px]">From raw data to a decision in seconds.</h2>
           </div>
           <ol>

@@ -39,10 +39,11 @@ function ContextCell({ col, row, f }: { col: Exclude<ContextColumn, null>; row: 
       const strong = row.strongPressure === (sell ? "sell" : "buy");
       return (
         <span className="inline-flex items-center justify-end gap-1.5">
-          <span className={`num ${strong ? (sell ? "text-down" : "text-up") : ""}`}>
-            {share}% {sell ? "sellers" : "buyers"}
+          <span>
+            <span className={`num ${strong ? (sell ? "text-down" : "text-up") : ""}`}>{share}%</span>{" "}
+            <span className="text-muted">{sell ? "sellers" : "buyers"}</span>
           </span>
-          {strong && <span className="rounded border border-border-strong px-1 text-[10px] text-muted uppercase">strong</span>}
+          {strong && <span className="rounded border border-border-strong px-1 text-[11px] text-muted">strong</span>}
         </span>
       );
     }

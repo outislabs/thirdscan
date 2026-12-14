@@ -42,9 +42,9 @@ export async function TokenVerdict({ network, token, now }: { network: NetworkId
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2" aria-label="Verdict">
-      <a href="#risk" className={`num inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[13px] ${BADGE[v.rating]}`}>
+      <a href="#risk" className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[13px] font-medium ${BADGE[v.rating]}`}>
         {RATING_STYLE[v.rating].label}
-        {v.score !== null && <span className="opacity-80">{v.score}/100</span>}
+        {v.score !== null && <span className="num font-normal opacity-80">{v.score}/100</span>}
       </a>
       <p className="text-[14px] leading-relaxed">
         {v.parts.map((p, i) => (

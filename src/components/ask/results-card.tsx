@@ -67,7 +67,7 @@ export function ResultsCard({
       {rows.length > 0 ? <ResultsTable rows={rows} filters={filters} sortHref={sortHref} /> : empty}
       {result.notes.length > 0 && (
         <footer className="border-t border-border px-4 py-3 md:px-5">
-          <p className="text-[11px] tracking-[0.08em] text-subtle uppercase">How this ran</p>
+          <p className="text-xs font-medium text-muted">How this ran</p>
           <ul className="mt-1.5 space-y-1 text-xs text-muted">
             {result.notes.map((n) => (
               <li key={n}>{n}</li>
