@@ -3,11 +3,16 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-/** Where to open a popover: centred under `el`, kept on screen. */
-export function anchorBelow(el: HTMLElement, width = 280): { x: number; y: number } {
+/**
+ * Where to open a popover: centred under `el`, kept on screen; above it when
+ * there isn't room for `height` below.
+ */
+export function anchorBelow(el: HTMLElement, width = 280, height = 180): { x: number; y: number; above: boolean } {
   const r = el.getBoundingClientRect();
   const half = width / 2 + 8;
-  return { x: Math.min(Math.max(r.left + r.width / 2, half), window.innerWidth - half), y: r.bottom + 8 };
+  const x = Math.min(Math.max(r.left + r.width / 2, half), window.innerWidth - half);
+  const above = r.bottom + 8 + height > window.innerHeight && r.top - 8 - height > 0;
+  return { x, y: above ? r.top - 8 : r.bottom + 8, above };
 }
 
 /**
@@ -20,6 +25,7 @@ export function Popover({
   y,
   label,
   width = 260,
+  above = false,
   stayOpen = false,
   onClose,
   children,
@@ -28,6 +34,8 @@ export function Popover({
   y: number;
   label: string;
   width?: number;
+  /** `y` is the bottom edge (opens upwards). */
+  above?: boolean;
   /** Keep it open on scroll and resize (a form: the phone keyboard resizes the window). */
   stayOpen?: boolean;
   onClose: () => void;
@@ -66,7 +74,7 @@ export function Popover({
       role="dialog"
       aria-label={label}
       style={{ left: x, top: y, width }}
-      className="fade-in fixed z-[60] -translate-x-1/2 rounded-xl border border-border-strong bg-surface p-3.5 shadow-2xl shadow-black/60"
+      className={`fade-in fixed z-[60] -translate-x-1/2 ${above ? "-translate-y-full" : ""} rounded-xl border border-border-strong bg-surface p-3.5 shadow-2xl shadow-black/60`}
       onClick={(e) => e.stopPropagation()}
     >
       {children}

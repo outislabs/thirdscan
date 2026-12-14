@@ -73,14 +73,15 @@ export function SignalHistory({
   const get = useCallback((url: string, init?: RequestInit) => (mine ? authFetch(url, init) : fetch(url, { ...init, cache: "no-store" })), [mine, authFetch]);
   // Watchlist mode: null until the first page arrives; then how many tokens it covers.
   const [watching, setWatching] = useState<number | null>(null);
-  const [signals, setSignals] = useState(initial);
-  const [cursor, setCursor] = useState(initialCursor);
+  // Watchlist mode ignores the server's (unfiltered) first page and loads its own.
+  const [signals, setSignals] = useState(mine ? [] : initial);
+  const [cursor, setCursor] = useState(mine ? null : initialCursor);
   const [pending, setPending] = useState<Signal[]>([]);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [older, setOlder] = useState<"idle" | "loading" | "error">("idle");
   const [now, setNow] = useState(serverNow);
   const [staleSince, setStaleSince] = useState(initialStale);
-  const known = useRef(new Set(initial.map((s) => s.key)));
+  const known = useRef(new Set(mine ? [] : initial.map((s) => s.key)));
 
   const loadOlder = useCallback(async () => {
     if (!cursor) return;
@@ -258,7 +259,7 @@ export function SignalHistory({
         </div>
       )}
 
-      {signals.length > 0 && (
+      {signals.length > 0 && (!mine || auth === "signed-in") && (
         <footer className="flex flex-col items-center gap-2 border-t border-border px-5 py-5 text-center">
           {cursor ? (
             <>

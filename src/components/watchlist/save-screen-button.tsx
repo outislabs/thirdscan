@@ -8,7 +8,7 @@ import type { QueryFilters } from "@/lib/query/schema";
 import { defaultScreenName } from "@/lib/user-data/screen-name";
 import { SCREEN_NAME_MAX, type ScreenKind } from "@/lib/user-data/validate";
 
-type Panel = { x: number; y: number; step: "sign-in" | "name" | "saved" };
+type Panel = { x: number; y: number; above: boolean; step: "sign-in" | "name" | "saved" };
 
 /**
  * "Save" in the Ask and Screener results header: names the question or
@@ -59,7 +59,7 @@ export function SaveScreenButton({ kind, question = null, filters }: { kind: Scr
         Save
       </button>
       {panel && (
-        <Popover x={panel.x} y={panel.y} width={300} label={panel.step === "sign-in" ? "Sign in to save screens" : "Save screen"} stayOpen={panel.step === "name"} onClose={close}>
+        <Popover x={panel.x} y={panel.y} above={panel.above} width={300} label={panel.step === "sign-in" ? "Sign in to save screens" : "Save screen"} stayOpen={panel.step === "name"} onClose={close}>
           {panel.step === "sign-in" ? (
             <SignInPrompt
               text={`Sign in to save this ${kind === "ask" ? "question" : "screen"} and rerun it from your watchlist.`}

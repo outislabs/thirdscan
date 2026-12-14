@@ -15,7 +15,7 @@ export function StarButton({ token, size = 16, className = "" }: { token: StarTo
   const { status: auth, login } = useAuth();
   const list = useWatchlist();
   const ref = useRef<HTMLButtonElement>(null);
-  const [prompt, setPrompt] = useState<{ x: number; y: number; text: string; signIn: boolean } | null>(null);
+  const [prompt, setPrompt] = useState<{ x: number; y: number; above: boolean; text: string; signIn: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (auth === "disabled") return null;
@@ -54,7 +54,7 @@ export function StarButton({ token, size = 16, className = "" }: { token: StarTo
         <StarIcon size={size} filled={on} />
       </button>
       {prompt && (
-        <Popover x={prompt.x} y={prompt.y} label={prompt.signIn ? "Sign in to save tokens" : "Watchlist"} onClose={() => setPrompt(null)}>
+        <Popover x={prompt.x} y={prompt.y} above={prompt.above} label={prompt.signIn ? "Sign in to save tokens" : "Watchlist"} onClose={() => setPrompt(null)}>
           {prompt.signIn ? (
             <SignInPrompt
               text={prompt.text}
