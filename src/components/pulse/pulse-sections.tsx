@@ -170,9 +170,9 @@ export function SignalsFeedSkeleton() {
 function tileStyle(change: number | null): React.CSSProperties {
   if (change === null || Math.abs(change) < 0.05) return { background: "var(--color-surface-2)" };
   const c = `var(--color-${change > 0 ? "up" : "down"})`;
-  const edge = Math.min(35 + Math.abs(change) * 12, 80);
+  const edge = Math.min(45 + Math.abs(change) * 10, 85);
   return {
-    background: `color-mix(in srgb, ${c} ${Math.min(3 + Math.abs(change), 8)}%, var(--color-surface-2))`,
+    background: `color-mix(in srgb, ${c} ${Math.min(2 + Math.abs(change) * 0.5, 5)}%, var(--color-surface-2))`,
     boxShadow: `inset 2px 0 0 color-mix(in srgb, ${c} ${edge}%, transparent)`,
   };
 }
