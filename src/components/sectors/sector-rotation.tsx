@@ -147,7 +147,7 @@ export async function SectorRotation({ network }: { network: NetworkId }) {
 
       <Card
         title="Rotation · share of volume"
-        action={<span className="num text-xs text-subtle">{points.length > 1 ? `${points.length} days` : "Today"}</span>}
+        action={<span className="text-xs text-subtle tabular-nums">{points.length > 1 ? `${points.length} days` : "Today"}</span>}
       >
         <RotationChart points={points} sectors={SECTORS.map(({ id, name, color }) => ({ id, name, color }))} />
         <div className="mt-4 space-y-1 border-t border-border pt-4 text-xs leading-relaxed text-subtle">
@@ -187,15 +187,18 @@ function SectorCard({ sector: s, shareDelta }: { sector: SectorSummary; shareDel
           <h2 id={`sector-${s.id}`} className="text-[15px] font-medium tracking-tight">
             {s.name}
           </h2>
-          <span className="num ml-auto text-xs text-subtle">{s.tokenCount.toLocaleString("en-US")} tokens</span>
+          <span className="ml-auto text-xs text-subtle tabular-nums">{s.tokenCount.toLocaleString("en-US")} tokens</span>
         </div>
         <div className="mt-4 flex items-baseline gap-2">
           <span className="num text-[28px] leading-none font-light tracking-tight">{s.sharePct.toFixed(1)}%</span>
           <span className="text-xs text-muted">of volume</span>
           {shareDelta !== null && (
-            <span className={`num ml-auto text-xs ${shareDelta > 0 ? "text-up" : shareDelta < 0 ? "text-down" : "text-muted"}`}>
-              {shareDelta > 0 ? "+" : ""}
-              {shareDelta.toFixed(1)} pts · 7d
+            <span className="ml-auto text-xs text-subtle">
+              <span className={`num ${shareDelta > 0 ? "text-up" : shareDelta < 0 ? "text-down" : "text-muted"}`}>
+                {shareDelta > 0 ? "+" : ""}
+                {shareDelta.toFixed(1)}
+              </span>{" "}
+              pts · 7d
             </span>
           )}
         </div>
