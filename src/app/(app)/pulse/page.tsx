@@ -7,7 +7,7 @@ import {
   KpiTiles,
   KpiTilesSkeleton,
   SafetyWatch,
-  SectorHeatmap,
+  SectorShare,
   SideCardSkeleton,
   SignalsFeed,
   SignalsFeedSkeleton,
@@ -40,8 +40,8 @@ export default function PulsePage() {
           </Suspense>
         </div>
         <div className="min-w-0 space-y-3 sm:space-y-4">
-          <Suspense fallback={<SideCardSkeleton title="Sector heatmap" rows={3} />}>
-            <SectorHeatmap />
+          <Suspense fallback={<SideCardSkeleton title="Sector share · 24h" rows={6} />}>
+            <SectorShare />
           </Suspense>
           <Suspense fallback={<SideCardSkeleton title="Stocks off-hours" />}>
             <StocksOffHours />

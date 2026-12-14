@@ -161,75 +161,67 @@ export function SignalsFeedSkeleton() {
   );
 }
 
-// ---------- sector heatmap ----------
+// ---------- sector share ----------
 
-/**
- * Tile surface: dark, with a faint tint and a thin edge in the direction's
- * colour (stronger for bigger moves); plain without a baseline.
- */
-function tileStyle(change: number | null): React.CSSProperties {
-  if (change === null || Math.abs(change) < 0.05) return { background: "var(--color-surface-2)" };
-  const c = `var(--color-${change > 0 ? "up" : "down"})`;
-  const edge = Math.min(45 + Math.abs(change) * 10, 85);
-  return {
-    background: `color-mix(in srgb, ${c} ${Math.min(2 + Math.abs(change) * 0.5, 5)}%, var(--color-surface-2))`,
-    boxShadow: `inset 2px 0 0 color-mix(in srgb, ${c} ${edge}%, transparent)`,
-  };
-}
+/** Sector colours, muted for the split bar and the dots. */
+const muted = (color: string) => `color-mix(in srgb, ${color} 70%, var(--color-surface-2))`;
 
-function HeatTile({ s, tall }: { s: SectorShareStat; tall: boolean }) {
+function ShareRow({ s }: { s: SectorShareStat }) {
   const change = s.prevSharePct !== null ? s.sharePct - s.prevSharePct : null;
   return (
-    <Link
-      href="/sectors"
-      aria-label={`${s.name}: ${s.sharePct.toFixed(1)}% of volume${change !== null ? `, ${signed(change, 1, " points")}` : ""}`}
-      className={`flex min-w-0 flex-col justify-between gap-1 overflow-hidden rounded-xl border border-border p-2.5 transition-colors hover:border-border-strong ${tall ? "min-h-32" : "min-h-[68px]"}`}
-      style={{ ...tileStyle(change), flexGrow: Math.max(s.sharePct, 4), flexBasis: 0 }}
-    >
-      <span className="truncate text-xs text-muted">{s.name.replace("Tokenized stocks", "Stocks")}</span>
-      <span className="flex flex-wrap items-baseline justify-between gap-x-1.5">
-        <span className="num text-[15px] font-medium">{s.sharePct.toFixed(1)}%</span>
-        {change !== null && <span className={`num text-[11px] ${toneOf(change)}`}>{signed(change, 1, "")}</span>}
-      </span>
-    </Link>
+    <li>
+      <Link
+        href="/sectors"
+        aria-label={`${s.name}: ${s.sharePct.toFixed(1)}% of volume${change !== null ? `, ${signed(change, 1, " points")}` : ""}`}
+        className="grid grid-cols-[minmax(0,1fr)_52px_minmax(48px,1fr)_40px] items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2/60"
+      >
+        <span className="flex min-w-0 items-center gap-2 text-sm">
+          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: muted(s.color) }} />
+          <span className="truncate">{s.name.replace("Tokenized stocks", "Stocks")}</span>
+        </span>
+        <span className="num text-right text-sm">{s.sharePct.toFixed(1)}%</span>
+        <span aria-hidden className="h-1 overflow-hidden rounded-full bg-surface-3">
+          <span className="block h-full rounded-full bg-white/35" style={{ width: `${Math.max(s.sharePct, 1)}%` }} />
+        </span>
+        <span className={`num text-right text-[11px] ${change === null ? "text-subtle" : toneOf(change)}`}>
+          {change === null ? "—" : signed(change, 1, "")}
+        </span>
+      </Link>
+    </li>
   );
 }
 
-export async function SectorHeatmap() {
+/** Pulse's sector card: the whole split as one thin bar, then a row per sector by share. */
+export async function SectorShare() {
   return withPulse(
-    ({ runs, now }) => {
+    ({ runs }) => {
       const stats = runs.sectors.stats;
       if (!stats || stats.sectors.length === 0) {
         return (
-          <Card title="Sector heatmap">
+          <Card title="Sector share · 24h">
             <SectionError title="No sector data yet" message="The sector check runs every 3 hours." />
           </Card>
         );
       }
       const sorted = [...stats.sectors].sort((a, b) => b.sharePct - a.sharePct);
-      const rows = [sorted.slice(0, 2), sorted.slice(2, 4), sorted.slice(4, 6)].filter((r) => r.length);
       return (
-        <Card title="Sector heatmap" action={<span className="text-xs text-subtle">24h · share of volume</span>}>
-          <div className="space-y-1.5">
-            {rows.map((row, i) => (
-              <div key={i} className="flex gap-1.5">
-                {row.map((s) => (
-                  <HeatTile key={s.id} s={s} tall={i === 0} />
-                ))}
-              </div>
+        <Card title="Sector share · 24h">
+          <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+            {sorted.map((s) => (
+              <span key={s.id} className="h-full first:rounded-l-full last:rounded-r-full" style={{ flexGrow: Math.max(s.sharePct, 0.5), flexBasis: 0, background: muted(s.color) }} />
             ))}
           </div>
-          <p className="mt-4 text-[11px] text-subtle">
-            {stats.baseline
-              ? `Change in share (points) vs the ${formatAge(stats.baseline.takenAt, now)}-old daily snapshot. `
-              : "Share changes appear once a day-old snapshot exists. "}
-            Updated {runs.sectors.finishedAt ? `${formatAge(runs.sectors.finishedAt, now)} ago` : "—"}.
-          </p>
+          <ul className="-mx-2 mt-4">
+            {sorted.map((s) => (
+              <ShareRow key={s.id} s={s} />
+            ))}
+          </ul>
+          <p className="mt-3 text-[11px] text-subtle">{stats.baseline ? "Change vs yesterday" : "Changes appear once yesterday's snapshot exists"}</p>
         </Card>
       );
     },
     (title, message) => (
-      <Card title="Sector heatmap">
+      <Card title="Sector share · 24h">
         <SectionError title={title} message={message} />
       </Card>
     ),
