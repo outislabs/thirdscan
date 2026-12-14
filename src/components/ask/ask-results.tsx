@@ -12,6 +12,7 @@ import { canonicalKey, decodeFilters, encodeFilters, type FilterIssue, type Quer
 import type { QueryResult } from "@/lib/query/types";
 import { clientIp } from "@/lib/rate-limit";
 import { FilterChips } from "./filter-chips";
+import { SaveScreenButton } from "@/components/watchlist/save-screen-button";
 import { ResultsCard } from "./results-card";
 import { ResultsTableSkeleton } from "./results-table";
 
@@ -190,9 +191,12 @@ export async function AskResults({ q, f }: { q: string; f: string | undefined })
         result={result}
         filters={filters}
         action={
-          <Link href={`/screener?f=${encodeURIComponent(encodeFilters(filters))}`} className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
-            Open in Screener
-          </Link>
+          <>
+            <SaveScreenButton kind="ask" question={q} filters={filters} />
+            <Link href={`/screener?f=${encodeURIComponent(encodeFilters(filters))}`} className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
+              Open in Screener
+            </Link>
+          </>
         }
         empty={
           <div className="space-y-5 px-4 py-8 md:px-5">

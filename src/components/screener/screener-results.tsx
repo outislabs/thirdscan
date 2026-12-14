@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { AlertIcon } from "@/components/icons";
 import { Notice, waitText } from "@/components/ask/ask-results";
+import { SaveScreenButton } from "@/components/watchlist/save-screen-button";
 import { ResultsCard } from "@/components/ask/results-card";
 import { ResultsTableSkeleton } from "@/components/ask/results-table";
 import { AskRateLimitedError, withQueryBudget } from "@/lib/ai/ask";
@@ -62,9 +63,12 @@ export async function ScreenerResults({ filters, issues }: { filters: QueryFilte
         filters={filters}
         sortHref={sortHref}
         action={
-          <Link href={`/ask?f=${encodeURIComponent(encodeFilters(filters))}`} className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
-            Open in Ask
-          </Link>
+          <>
+            <SaveScreenButton kind="screener" filters={filters} />
+            <Link href={`/ask?f=${encodeURIComponent(encodeFilters(filters))}`} className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
+              Open in Ask
+            </Link>
+          </>
         }
         empty={
           <div className="px-4 py-8 md:px-5">

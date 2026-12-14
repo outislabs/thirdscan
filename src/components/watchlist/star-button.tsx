@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-context";
 import { StarIcon } from "@/components/icons";
+import { anchorBelow, Popover, SignInPrompt } from "@/components/ui/popover";
 import { useWatchlist, type StarToken } from "./watchlist-context";
 
 /**
@@ -22,10 +22,7 @@ export function StarButton({ token, size = 16, className = "" }: { token: StarTo
   const on = auth === "signed-in" && list.has(token.address);
   const label = on ? `Remove ${token.symbol ?? "token"} from watchlist` : `Add ${token.symbol ?? "token"} to watchlist`;
 
-  function anchor() {
-    const r = ref.current!.getBoundingClientRect();
-    return { x: Math.min(Math.max(r.left + r.width / 2, 140), window.innerWidth - 140), y: r.bottom + 8 };
-  }
+  const anchor = () => anchorBelow(ref.current!, 260);
 
   async function onClick(e: React.MouseEvent) {
     e.preventDefault();
@@ -57,68 +54,26 @@ export function StarButton({ token, size = 16, className = "" }: { token: StarTo
         <StarIcon size={size} filled={on} />
       </button>
       {prompt && (
-        <Prompt
-          {...prompt}
-          onClose={() => setPrompt(null)}
-          onSignIn={() => {
-            setPrompt(null);
-            login();
-          }}
-        />
+        <Popover x={prompt.x} y={prompt.y} label={prompt.signIn ? "Sign in to save tokens" : "Watchlist"} onClose={() => setPrompt(null)}>
+          {prompt.signIn ? (
+            <SignInPrompt
+              text={prompt.text}
+              onClose={() => setPrompt(null)}
+              onSignIn={() => {
+                setPrompt(null);
+                login();
+              }}
+            />
+          ) : (
+            <>
+              <p className="text-[13px] leading-snug text-foreground">{prompt.text}</p>
+              <button type="button" onClick={() => setPrompt(null)} className="mt-3 rounded-lg px-2.5 py-1.5 text-[13px] text-muted hover:text-foreground">
+                OK
+              </button>
+            </>
+          )}
+        </Popover>
       )}
     </>
-  );
-}
-
-function Prompt({ x, y, text, signIn, onClose, onSignIn }: { x: number; y: number; text: string; signIn: boolean; onClose: () => void; onSignIn: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("touchstart", close);
-    document.addEventListener("keydown", close);
-    window.addEventListener("scroll", onClose, { passive: true });
-    window.addEventListener("resize", onClose);
-    ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("touchstart", close);
-      document.removeEventListener("keydown", close);
-      window.removeEventListener("scroll", onClose);
-      window.removeEventListener("resize", onClose);
-    };
-  }, [onClose]);
-
-  return createPortal(
-    <div
-      ref={ref}
-      role="dialog"
-      aria-label={signIn ? "Sign in to save tokens" : "Watchlist"}
-      style={{ left: x, top: y }}
-      className="fade-in fixed z-[60] w-[260px] -translate-x-1/2 rounded-xl border border-border-strong bg-surface p-3.5 shadow-2xl shadow-black/60"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <p className="text-[13px] leading-snug text-foreground">{text}</p>
-      {signIn && <p className="mt-1 text-xs text-muted">Free, with email or a Solana wallet. Browsing never needs it.</p>}
-      <div className="mt-3 flex items-center gap-2">
-        {signIn ? (
-          <>
-            <button type="button" onClick={onSignIn} className="btn-primary !px-3.5 !py-1.5 !text-[13px]">
-              Sign in
-            </button>
-            <button type="button" onClick={onClose} className="rounded-lg px-2.5 py-1.5 text-[13px] text-muted hover:text-foreground">
-              Not now
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={onClose} className="rounded-lg px-2.5 py-1.5 text-[13px] text-muted hover:text-foreground">
-            OK
-          </button>
-        )}
-      </div>
-    </div>,
-    document.body,
   );
 }
