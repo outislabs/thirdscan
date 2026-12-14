@@ -55,6 +55,7 @@ src/
       sectors/                Sector Rotation
       signals/                Signal history (filters in the URL, day groups, paging)
       watchlist/              Starred tokens and saved screens (signed in)
+      whales/, wallet/[address]/  Whale tracker: top wallets by large-trade volume (24h) and one wallet's large trades
       docs/                   Data sources, how signals and the safety score work, AI disclaimer (numbers read from the live config)
     api/                      Route handlers (JSON, server-side only)
       networks/[network]/pools/trending
@@ -256,6 +257,15 @@ Browsing is fully public; signing in only unlocks saved items. Sign-in is [Privy
 - **Watchlist signals.** Pulse's live feed has a Watchlist tab and /signals a "My watchlist" toggle (`?mine=1`, combinable with the other filters). Both read `GET /api/me/signals`, which takes the same query as `/api/signals` (`lib/signals/query.ts`) and filters on the user's watchlist addresses on the server (`token_address=in.(…)`), so the list of tokens never leaves it. The Pulse tab polls every 60 seconds rather than 30, to stay inside the per-user limit. Signed out, both show a Sign in button in place of the list.
 - **Saved screens.** "Save" in the Ask and Screener results header opens a small box with a name already filled in: the question for Ask, the filters as their chips read for the Screener (`lib/user-data/screen-name.ts`, cut to 60 characters). Ask saves the question and the filters it was understood as; the Screener saves the filters. The Watchlist page lists them newest first (at most 50), each with Open (reruns on live data through the usual `/ask?q=&f=` or `/screener?f=` link), Rename (inline) and Delete. Signed out, Save opens the same sign-in prompt as the stars. Stars and Save share one popover (`components/ui/popover.tsx`). The name box stays open when the phone keyboard resizes the window.
 - **Keys.** `NEXT_PUBLIC_PRIVY_APP_ID` is public. `PRIVY_APP_SECRET` and `PRIVY_VERIFICATION_KEY` are server-only and never get a `NEXT_PUBLIC_` prefix (see `.env.example`).
+
+## Whale tracker
+
+`/whales` ranks wallets by large-trade volume over the last 24 hours (trades, volume, buy/sell split, tokens, last trade); `/wallet/[address]` lists every large trade Thirdscan has kept for one wallet, with Solscan links.
+
+- **Source.** The fast signal run already reads `/pools/{pool}/trades` (swaps of $25K+) for the 10 busiest trending pools every 10 minutes. Every such trade, not only the ones that become whale signals, is saved with its full wallet address (`tx_from_address`) to `large_trades` (`lib/whales/store.ts`); anomalous trades are skipped. The endpoint returns the last 24 hours, so the first run fills a full day.
+- **Scope.** Labelled "Large trades seen by Thirdscan": it is not a wallet's full history, only large swaps in the pools Thirdscan scans. Kept 7 days (pruned by the slow run).
+- **Storage.** Apply `supabase/migrations/20261214000000_large_trades.sql` in the SQL editor (RLS on, no policies, service role only). Until then both pages say tracking isn't set up, and the runner skips saving quietly.
+- **Reads.** Supabase only; no CoinGecko calls per view. Ranking is pure (`lib/whales/rank.ts`, tested).
 
 ## Tokenized Stocks Radar
 

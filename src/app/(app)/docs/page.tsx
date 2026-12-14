@@ -103,7 +103,12 @@ export default function DocsPage() {
             </Source>
           </ul>
           <p>
-            Signals, sector history and signed-in users&apos; watchlists are stored in Supabase. Sign-in is by Privy (email or a Solana wallet) and is
+            <Link href="/whales" className="text-foreground underline underline-offset-2">Whales</Link> lists the wallets behind large trades
+            (swaps of {usd(C.whaleTrade.minUsd)}+ in the {C.scope.whalePools} busiest trending pools, read from CoinGecko&apos;s pool trades every{" "}
+            {C.schedule.fastMinutes} minutes). It covers only the trades Thirdscan saw, not a wallet&apos;s full history.
+          </p>
+          <p>
+            Signals, sector history, large trades and signed-in users&apos; watchlists are stored in Supabase. Sign-in is by Privy (email or a Solana wallet) and is
             only needed for the watchlist and saved screens.
           </p>
         </Section>

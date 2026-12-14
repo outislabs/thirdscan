@@ -34,6 +34,12 @@ function pageTitleBase(pathname: string, trendingRefreshSeconds: number): PageTi
   if (pathname === "/watchlist") {
     return { section: "Overview", title: "Watchlist", subtitle: "Tokens you starred, with live price, liquidity and safety, and the screens you saved" };
   }
+  if (pathname === "/whales") {
+    return { section: "Insights", title: "Whales", subtitle: "Wallets behind the largest trades Thirdscan saw in the last 24 hours" };
+  }
+  if (pathname.startsWith("/wallet/")) {
+    return { section: "Insights", crumb: "Wallet", title: "Wallet", subtitle: "Every large trade Thirdscan has seen from this wallet" };
+  }
   if (pathname === "/docs") {
     return { section: "Tools", title: "Docs", subtitle: "Where the data comes from, how signals and the safety score work, and the AI disclaimer" };
   }

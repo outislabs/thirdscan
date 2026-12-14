@@ -25,6 +25,7 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
     label: "Insights",
     items: [
       { label: "Tokens", href: "/tokens", match: (p) => p === "/tokens" || p.startsWith("/token/") },
+      { label: "Whales", href: "/whales", match: (p) => p === "/whales" || p.startsWith("/wallet/") },
       { label: "Stocks radar", href: "/stocks" },
       { label: "Sector rotation", href: "/sectors" },
     ],

@@ -46,6 +46,8 @@ import {
   writeReadings,
 } from "./store";
 import type { Signal, TokenLite } from "./types";
+import { largeTradeRows, pruneLargeTrades, saveLargeTrades } from "@/lib/whales/store";
+import { LARGE_TRADES_DAYS } from "@/lib/whales/types";
 
 /**
  * Runs whichever detector groups are due. Triggered by the Supabase pg_cron
@@ -194,6 +196,13 @@ async function runFast({ network, now, runs }: RunContext): Promise<FastStats> {
     })),
   );
   const inserted = await saveSignals(candidates, now);
+  // Every large trade fetched (not only the ones that became signals) feeds the whale pages.
+  await saveLargeTrades(
+    whalePools.flatMap((p, i) => {
+      const r = trades[i];
+      return r.status === "fulfilled" ? largeTradeRows(p, r.value, C.whaleTrade.minUsd) : [];
+    }),
+  );
 
   const large = C.newPool.severity[1];
   return {
@@ -291,6 +300,7 @@ async function runSlow({ network, now }: RunContext): Promise<SlowStats> {
   );
   const inserted = await saveSignals(candidates, now);
   await pruneStorage(now - C.retention.signalsDays * 24 * HOUR, now - C.retention.readingsHours * HOUR);
+  await pruneLargeTrades(now - LARGE_TRADES_DAYS * 24 * HOUR);
 
   const scored = checked.filter((c) => c.safety.score !== null);
   const isHoneypot = (c: (typeof checked)[number]) => c.safety.checks.some((x) => x.id === "honeypot" && x.status === "fail");
