@@ -269,8 +269,7 @@ export function RadarTable({
           ? "Premium/discount = (token price − stock price) ÷ stock price."
           : "Off-hours move = (token price − stock’s last close) ÷ last close."}{" "}
         Moves of {WIDE_GAP_PCT}% or more are in bold; over 20% are marked “check ratio”, since the token may not
-        equal one share. xStocks, Ondo, Backpack and Securitize tokens; token prices from Solana DEXs, stock prices
-        from Finnhub.
+        equal one share. xStocks, Ondo, Backpack and Securitize tokens; token prices are from Solana DEXs.
       </p>
     </div>
   );

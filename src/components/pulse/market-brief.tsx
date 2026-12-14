@@ -67,7 +67,7 @@ export async function MarketBriefCard() {
       accent
       action={
         <span className="text-[11px] text-subtle">
-          <time dateTime={brief.generatedAt}>{updatedLabel(brief.generatedAt, now)}</time> · not financial advice
+          <time dateTime={brief.generatedAt}>{updatedLabel(brief.generatedAt, now)}</time>
         </span>
       }
     >
@@ -88,9 +88,6 @@ export async function MarketBriefCard() {
           );
         })}
       </dl>
-      <p className="mt-3 text-[11px] text-subtle sm:mt-4">
-        Written by Claude Haiku 5.5 from Thirdscan&apos;s latest signals. Numbers come from the data, not the model.
-      </p>
     </Card>
   );
 }

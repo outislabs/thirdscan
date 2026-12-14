@@ -78,7 +78,7 @@ export default function LandingPage() {
           <div className="relative">
             <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-border-strong bg-background/60 px-3.5 py-1.5 text-xs text-muted">
               <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-              Live on Solana · powered by CoinGecko API
+              Live on Solana
             </p>
             <h1 className="mx-auto mt-7 max-w-[820px] text-[42px] leading-[1.02] font-medium tracking-[-0.04em] sm:text-[68px]">
               The intelligence layer for <span className="text-sol">Solana.</span>
@@ -189,19 +189,17 @@ export default function LandingPage() {
             <Link href="/tokens" className="hover:text-foreground">Tokens</Link>
             <Link href="/stocks" className="hover:text-foreground">Stocks radar</Link>
             <Link href="/sectors" className="hover:text-foreground">Sector rotation</Link>
+            <Link href="/docs" className="hover:text-foreground">Docs</Link>
           </nav>
         </div>
         <div className="mt-8 flex flex-col gap-2 text-xs text-subtle sm:flex-row sm:justify-between">
-          <p>
-            Market data by{" "}
-            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" className="text-muted underline underline-offset-2 hover:text-foreground">
-              CoinGecko API
+          <p className="flex gap-4">
+            <Link href="/docs" className="hover:text-foreground">
+              Docs and sources
+            </Link>
+            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+              Powered by CoinGecko
             </a>
-            . Stock prices by{" "}
-            <a href="https://finnhub.io" target="_blank" rel="noopener noreferrer" className="text-muted underline underline-offset-2 hover:text-foreground">
-              Finnhub
-            </a>
-            .
           </p>
           <p>Not financial advice.</p>
         </div>

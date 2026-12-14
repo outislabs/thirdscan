@@ -55,6 +55,7 @@ src/
       sectors/                Sector Rotation
       signals/                Signal history (filters in the URL, day groups, paging)
       watchlist/              Starred tokens and saved screens (signed in)
+      docs/                   Data sources, how signals and the safety score work, AI disclaimer (numbers read from the live config)
     api/                      Route handlers (JSON, server-side only)
       networks/[network]/pools/trending
       networks/[network]/pools/new

@@ -241,7 +241,6 @@ async function AskSummaryCard({ filters, ip }: { filters: QueryFilters; ip: stri
     <section className="card-accent px-3.75 py-3 sm:px-6 sm:py-5">
       {SUMMARY_LABEL}
       <p className="mt-2.5 max-w-[860px] text-[16px] leading-snug tracking-tight text-foreground sm:text-[17px]">{text}</p>
-      <p className="mt-2.5 text-[11px] text-subtle">Written by Claude Haiku from the results below; every number is checked against them.</p>
     </section>
   );
 }

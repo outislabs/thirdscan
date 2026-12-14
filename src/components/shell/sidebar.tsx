@@ -34,6 +34,7 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { label: "Ask Thirdscan", href: "/ask" },
       { label: "Signals", href: "/signals" },
+      { label: "Docs", href: "/docs" },
     ],
   },
 ];
@@ -102,27 +103,14 @@ export function SidebarContent({ onNavigate, account }: { onNavigate?: () => voi
       </nav>
 
       {account && <div className="mt-5">{account}</div>}
-      <div className={`panel ${account ? "mt-3" : "mt-5"} px-4 py-3.5 text-xs leading-relaxed text-muted`}>
-        Market data by{" "}
-        <a
-          href="https://www.coingecko.com/en/api"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-foreground underline decoration-border-strong underline-offset-2 hover:decoration-accent"
-        >
-          CoinGecko API
-        </a>
-        . Stock prices by{" "}
-        <a
-          href="https://finnhub.io"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-foreground underline decoration-border-strong underline-offset-2 hover:decoration-accent"
-        >
-          Finnhub
-        </a>
-        .
-      </div>
+      <a
+        href="https://www.coingecko.com/en/api"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${account ? "mt-3" : "mt-5"} block px-3 text-xs text-subtle hover:text-foreground`}
+      >
+        Powered by CoinGecko
+      </a>
     </div>
   );
 }

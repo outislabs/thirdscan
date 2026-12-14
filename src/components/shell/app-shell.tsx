@@ -126,14 +126,12 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             </div>
           )}
           {children}
-          <p className="mt-12 text-center text-xs text-subtle lg:hidden">
-            Market data by{" "}
-            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" className="text-muted underline underline-offset-2">
-              CoinGecko
-            </a>{" "}
-            · Stock prices by{" "}
-            <a href="https://finnhub.io" target="_blank" rel="noopener noreferrer" className="text-muted underline underline-offset-2">
-              Finnhub
+          <p className="mt-12 flex justify-center gap-4 text-xs text-subtle lg:hidden">
+            <Link href="/docs" className="hover:text-foreground">
+              Docs
+            </Link>
+            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+              Powered by CoinGecko
             </a>
           </p>
         </main>

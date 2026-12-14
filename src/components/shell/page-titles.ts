@@ -34,6 +34,9 @@ function pageTitleBase(pathname: string, trendingRefreshSeconds: number): PageTi
   if (pathname === "/watchlist") {
     return { section: "Overview", title: "Watchlist", subtitle: "Tokens you starred, with live price, liquidity and safety, and the screens you saved" };
   }
+  if (pathname === "/docs") {
+    return { section: "Tools", title: "Docs", subtitle: "Where the data comes from, how signals and the safety score work, and the AI disclaimer" };
+  }
   if (pathname === "/ask") {
     return { section: "Tools", title: "Ask Thirdscan", subtitle: "Plain-English questions about Solana tokens, answered from live market data" };
   }

@@ -121,10 +121,6 @@ export default async function TokenPage({ params }: PageProps<"/token/[address]"
           </Suspense>
         </ReportSection>
 
-        <p className="px-1 text-[11px] leading-relaxed text-subtle">
-          Built from CoinGecko onchain data. The verdict and safety score are rule-based; the summary is written by Claude from the same
-          numbers. Not financial advice.
-        </p>
       </div>
     </div>
   );
