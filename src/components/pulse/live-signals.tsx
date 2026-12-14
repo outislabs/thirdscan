@@ -3,20 +3,26 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/auth-context";
 import { SignalRow } from "@/components/signals/signal-row";
+import { useWatchlist } from "@/components/watchlist/watchlist-context";
 import { formatAge } from "@/lib/format";
 import { compactFeed, FEED_FETCH } from "@/lib/signals/feed";
 import type { Signal, SignalCategory } from "@/lib/signals/types";
 
-const FILTERS: { id: "all" | Exclude<SignalCategory, "market">; label: string }[] = [
+const FILTERS: { id: "all" | Exclude<SignalCategory, "market"> | "mine"; label: string }[] = [
   { id: "all", label: "All" },
   { id: "tokens", label: "Tokens" },
   { id: "stocks", label: "Stocks" },
   { id: "risk", label: "Risk" },
+  // Signed-in users' watchlist tokens, from /api/me/signals.
+  { id: "mine", label: "Watchlist" },
 ];
 type FilterId = (typeof FILTERS)[number]["id"];
 
 const POLL_MS = 30_000;
+/** The watchlist feed counts against the per-user request limit: poll it half as often. */
+const MINE_POLL_MS = 60_000;
 
 const isFilter = (v: string | null): v is FilterId => FILTERS.some((f) => f.id === v);
 
@@ -40,11 +46,18 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
   const [now, setNow] = useState(serverNow);
   const [staleSince, setStaleSince] = useState<number | null>(initialStale);
   const known = useRef(new Set(initial.map((s) => s.key)));
+  const { status: auth, userId, authFetch, login } = useAuth();
+  const { version } = useWatchlist();
+  const signedIn = auth === "signed-in";
 
   const load = useCallback(async (f: FilterId, signal?: AbortSignal) => {
+    if (f === "mine" && !signedIn) return;
     setStatus((s) => (s === "error" ? s : "loading"));
     try {
-      const res = await fetch(`/api/signals?category=${f}&limit=${FEED_FETCH}`, { signal, cache: "no-store" });
+      const res =
+        f === "mine"
+          ? await authFetch(`/api/me/signals?limit=${FEED_FETCH}`, { signal })
+          : await fetch(`/api/signals?category=${f}&limit=${FEED_FETCH}`, { signal, cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as { signals: Signal[]; stale: string | null };
       setStaleSince(body.stale ? Date.parse(body.stale) : null);
@@ -59,24 +72,28 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
       console.warn("[signals] refresh failed", err);
       setStatus("error");
     }
-  }, []);
+    // authFetch follows the session; who is signed in is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, userId]);
 
   // Fetch on every filter change except the first render of "all" (the
   // server already rendered it), then poll while the tab is visible.
   const first = useRef(true);
+  const reloadKey = filter === "mine" ? version : 0;
   useEffect(() => {
     const ctrl = new AbortController();
     if (!(first.current && filter === "all")) load(filter, ctrl.signal);
     first.current = false;
     const tick = () => document.visibilityState === "visible" && load(filter, ctrl.signal);
-    const id = setInterval(tick, POLL_MS);
+    const id = setInterval(tick, filter === "mine" ? MINE_POLL_MS : POLL_MS);
     document.addEventListener("visibilitychange", tick);
     return () => {
       ctrl.abort();
       clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [filter, load]);
+    // A star added or removed elsewhere reloads the watchlist feed.
+  }, [filter, load, reloadKey]);
 
   function choose(f: FilterId) {
     const next = new URLSearchParams(params.toString());
@@ -105,7 +122,7 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
           </span>
         </div>
         <div className="seg" role="group" aria-label="Filter signals">
-          {FILTERS.map((f) => (
+          {FILTERS.filter((f) => f.id !== "mine" || auth !== "disabled").map((f) => (
             <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => choose(f.id)}>
               {f.label}
             </button>
@@ -113,12 +130,25 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
         </div>
       </header>
 
-      {!list ? (
+      {filter === "mine" && !signedIn ? (
+        auth === "signed-out" ? (
+          <div role="status" className="border-t border-border px-6 py-12 text-center text-sm text-muted">
+            <p>Sign in to see live signals for the tokens on your watchlist.</p>
+            <button type="button" onClick={login} className="btn-primary mt-4">
+              Sign in
+            </button>
+          </div>
+        ) : (
+          <FeedRowsSkeleton />
+        )
+      ) : !list ? (
         <FeedRowsSkeleton />
       ) : list.length === 0 ? (
         <p role="status" className="border-t border-border px-6 py-12 text-center text-sm text-muted">
           {filter === "all"
             ? "No signals yet. Detection runs every 10 minutes; new events show up here as they're found."
+            : filter === "mine"
+              ? "No signals for your watchlist tokens in the last 14 days. Star more tokens to widen it."
             : `No ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()} signals in the last 14 days.`}
         </p>
       ) : (
@@ -129,7 +159,7 @@ export function LiveSignals({ initial, now: serverNow, staleSince: initialStale 
         </ul>
       )}
       <Link
-        href={filter === "all" ? "/signals" : `/signals?category=${filter}`}
+        href={filter === "all" ? "/signals" : filter === "mine" ? "/signals?mine=1" : `/signals?category=${filter}`}
         className="block border-t border-border px-3.75 py-2.25 text-center sm:py-3 text-[13px] text-muted transition-colors hover:bg-surface-2/60 hover:text-foreground sm:px-6"
       >
         See all signals from the last 14 days

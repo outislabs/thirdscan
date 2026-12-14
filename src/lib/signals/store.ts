@@ -107,6 +107,8 @@ export interface ListOptions {
   /** Only signals after this one in feed order (see `cursorFor`). Takes precedence over `before`. */
   cursor?: string;
   limit?: number;
+  /** Only signals about these token addresses (an empty list matches nothing). */
+  tokens?: string[];
   timeoutMs?: number;
 }
 
@@ -135,10 +137,12 @@ export function parseCursor(cursor: string): { at: string; key: string } | null 
 const quoted = (v: string) => `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
 /** Newest first. */
-export async function listSignals({ category, type, minSeverity, before, cursor, limit = 50, timeoutMs }: ListOptions = {}): Promise<Signal[]> {
+export async function listSignals({ category, type, minSeverity, before, cursor, limit = 50, tokens, timeoutMs }: ListOptions = {}): Promise<Signal[]> {
   const after = cursor ? parseCursor(cursor) : null;
   if (cursor && !after) throw new Error("Invalid cursor");
+  if (tokens && tokens.length === 0) return [];
   const filters = [
+    tokens ? `token_address=in.(${tokens.map((t) => enc(t)).join(",")})` : null,
     category ? `category=eq.${category}` : null,
     type ? `type=eq.${type}` : null,
     minSeverity ? `severity=in.(${minSeverity === "high" ? "high" : "medium,high"})` : null,

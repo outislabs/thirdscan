@@ -12,6 +12,8 @@ export interface SignalFilters {
   category: SignalCategory | null;
   type: SignalType | null;
   priority: Priority | null;
+  /** Only the signed-in user's watchlist tokens (?mine=1; loaded in the browser from /api/me/signals). */
+  mine: boolean;
 }
 
 export const CATEGORY_FILTERS: { id: SignalCategory | null; label: string }[] = [
@@ -56,7 +58,7 @@ export function parseFilters(params: Params): SignalFilters {
   const category = type ? CATEGORY_BY_TYPE[type] : CATEGORIES.has(rawCategory as SignalCategory) ? (rawCategory as SignalCategory) : null;
   const rawPriority = get(params, "priority");
   const priority = rawPriority === "medium" || rawPriority === "high" ? rawPriority : null;
-  return { category, type, priority };
+  return { category, type, priority, mine: get(params, "mine") === "1" };
 }
 
 /** The /signals URL for these filters (only what's set). */
@@ -65,6 +67,7 @@ export function filtersHref(f: SignalFilters): string {
   if (f.type) q.set("type", f.type);
   else if (f.category) q.set("category", f.category);
   if (f.priority) q.set("priority", f.priority);
+  if (f.mine) q.set("mine", "1");
   const s = q.toString();
   return s ? `/signals?${s}` : "/signals";
 }
@@ -79,7 +82,7 @@ export function apiQuery(f: SignalFilters): string {
 }
 
 /** Stable id for a filter set (React key, cache key). */
-export const filtersKey = (f: SignalFilters) => `${f.category ?? "all"}:${f.type ?? "any"}:${f.priority ?? "any"}`;
+export const filtersKey = (f: SignalFilters) => `${f.category ?? "all"}:${f.type ?? "any"}:${f.priority ?? "any"}${f.mine ? ":mine" : ""}`;
 
 /** "high-priority whale trades", "stocks signals", "signals". */
 export function describeFilters(f: SignalFilters): string {
@@ -89,5 +92,5 @@ export function describeFilters(f: SignalFilters): string {
       ? `${f.category} signals`
       : "signals";
   const pri = f.priority === "high" ? "high-priority " : f.priority === "medium" ? "medium- or high-priority " : "";
-  return `${pri}${what}`;
+  return `${pri}${what}${f.mine ? " for your watchlist" : ""}`;
 }

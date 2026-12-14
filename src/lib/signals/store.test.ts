@@ -70,6 +70,13 @@ describe("store requests", () => {
     expect(query(calls[1])).toContain("&severity=in.(high)&order=");
   });
 
+  it("filters by token addresses, and an empty list asks for nothing", async () => {
+    await listSignals({ tokens: ["So11111111111111111111111111111111111111112", "FugyvQb7hrg71eL8iWu6cpZvg9HyJBXN761dzxNFpump"] });
+    expect(query(calls[0])).toContain("&token_address=in.(So11111111111111111111111111111111111111112,FugyvQb7hrg71eL8iWu6cpZvg9HyJBXN761dzxNFpump)&");
+    expect(await listSignals({ tokens: [] })).toEqual([]);
+    expect(calls).toHaveLength(1);
+  });
+
   it("pages with a time-and-key cursor so a run's same-time signals aren't skipped", async () => {
     const cursor = cursorFor({ detectedAt: "2026-12-04T14:10:00+00:00", key: 'off_hours_move:digest:1:"x":once:low' });
     expect(parseCursor(cursor)).toEqual({ at: "2026-12-04T14:10:00.000Z", key: 'off_hours_move:digest:1:"x":once:low' });

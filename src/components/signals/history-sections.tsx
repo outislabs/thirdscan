@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CloseIcon } from "@/components/icons";
+import { CloseIcon, StarIcon } from "@/components/icons";
 import { Skeleton, StateCard } from "@/components/ui/card";
 import { SIGNALS_CONFIG } from "@/lib/signals/config";
 import {
@@ -27,6 +27,8 @@ const NOT_READY = {
 
 const int = new Intl.NumberFormat("en-US");
 const RETENTION_DAYS = SIGNALS_CONFIG.retention.signalsDays;
+/** The watchlist filter needs sign-in, which needs a Privy app ID. */
+const SIGN_IN_ENABLED = Boolean(process.env.NEXT_PUBLIC_PRIVY_APP_ID);
 
 const DOT: Record<ReturnType<typeof badgeFor>["tone"], string> = {
   accent: "bg-accent",
@@ -41,7 +43,7 @@ export async function SignalHistorySection({ filters }: { filters: SignalFilters
   const r = await loadSignalHistory(filters);
   if (!r.ok) return <StateCard title={NOT_READY[r.reason].title} message={NOT_READY[r.reason].message} />;
   const { signals, nextCursor, counts24h, highlights, now, staleSince } = r.data;
-  const filtered = Boolean(filters.category || filters.type || filters.priority);
+  const filtered = Boolean(filters.category || filters.type || filters.priority || filters.mine);
 
   return (
     <>
@@ -72,6 +74,7 @@ export async function SignalHistorySection({ filters }: { filters: SignalFilters
         now={now}
         staleSince={staleSince}
         retentionDays={RETENTION_DAYS}
+        mine={filters.mine}
         emptyText={
           filtered
             ? `No ${describeFilters(filters)} in the last ${RETENTION_DAYS} days.`
@@ -182,6 +185,19 @@ function FilterBar({ filters }: { filters: SignalFilters }) {
           </Link>
         ))}
       </nav>
+      {SIGN_IN_ENABLED && (
+        <Link
+          href={filtersHref({ ...filters, mine: !filters.mine })}
+          scroll={false}
+          aria-pressed={filters.mine}
+          className={`inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-xs transition-colors ${
+            filters.mine ? "border-white/20 bg-surface-3 text-foreground" : "border-border bg-surface-2/50 text-muted hover:border-border-strong hover:text-foreground"
+          }`}
+        >
+          <StarIcon size={13} filled={filters.mine} className={filters.mine ? "text-warn" : undefined} />
+          My watchlist
+        </Link>
+      )}
       {filters.type && (
         <Link
           href={filtersHref({ ...filters, type: null })}

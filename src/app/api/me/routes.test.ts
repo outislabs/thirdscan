@@ -18,6 +18,13 @@ vi.mock("@/lib/watchlist/market", () => ({
   loadWatchlistRows: async (items: { address: string }[]) => items.map((i) => ({ ...i, priceUsd: 1, change24hPct: 2, liquidityUsd: 3, volume24hUsd: 4, safety: null })),
 }));
 
+// Signals storage: record what /api/me/signals asks for.
+const listSignals = vi.fn(async (o: { tokens?: string[]; type?: string; limit?: number }) => (o ? [] : []) as unknown[]);
+vi.mock("@/lib/signals/store", async (orig) => ({
+  ...(await orig<typeof import("@/lib/signals/store")>()),
+  listSignals: (o: { tokens?: string[] }) => listSignals(o),
+}));
+
 const APP_ID = "test-app-id";
 const ALICE = "did:privy:alice1";
 const BOB = "did:privy:bob2";
@@ -39,6 +46,7 @@ beforeEach(() => {
 const watchlist = await import("./watchlist/route");
 const screens = await import("./screens/route");
 const screen = await import("./screens/[id]/route");
+const mySignals = await import("./signals/route");
 
 function req(method: string, path: string, who?: "alice" | "bob", body?: unknown) {
   return new Request(`http://localhost${path}`, {
@@ -125,5 +133,25 @@ describe("/api/me/screens", () => {
     const { SupabaseError } = await import("@/lib/supabase/server");
     fake.rest = (() => Promise.reject(new SupabaseError("relation does not exist", 404, "PGRST205"))) as typeof fake.rest;
     expect((await screens.GET(req("GET", "/api/me/screens", "alice"), undefined)).status).toBe(503);
+  });
+});
+
+describe("/api/me/signals", () => {
+  it("lists signals for the caller's own watchlist only, with the shared query", async () => {
+    await watchlist.POST(req("POST", "/api/me/watchlist", "alice", { address: A }), undefined);
+    listSignals.mockClear();
+
+    const res = await mySignals.GET(req("GET", "/api/me/signals?type=whale_trade&limit=20", "alice"), undefined);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ signals: [], nextCursor: null, watching: 1 });
+    expect(listSignals.mock.calls[0][0]).toMatchObject({ tokens: [A], type: "whale_trade", limit: 20 });
+
+    await mySignals.GET(req("GET", "/api/me/signals", "bob"), undefined);
+    expect(listSignals.mock.calls[1][0]).toMatchObject({ tokens: [] });
+  });
+
+  it("needs a token and rejects a bad query", async () => {
+    expect((await mySignals.GET(req("GET", "/api/me/signals"), undefined)).status).toBe(401);
+    expect((await mySignals.GET(req("GET", "/api/me/signals?type=nope", "alice"), undefined)).status).toBe(400);
   });
 });

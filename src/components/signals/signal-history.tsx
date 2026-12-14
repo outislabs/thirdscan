@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useAuth } from "@/components/auth/auth-context";
+import { FeedRowsSkeleton } from "@/components/pulse/live-signals";
+import { useWatchlist } from "@/components/watchlist/watchlist-context";
 import { formatAge } from "@/lib/format";
 import { apiQuery, type SignalFilters } from "@/lib/signals/filters";
 import type { Signal } from "@/lib/signals/types";
@@ -50,6 +53,7 @@ export function SignalHistory({
   staleSince: initialStale,
   emptyText,
   retentionDays,
+  mine = false,
 }: {
   filters: SignalFilters;
   initial: Signal[];
@@ -58,9 +62,17 @@ export function SignalHistory({
   staleSince: number | null;
   emptyText: string;
   retentionDays: number;
+  /** Only the signed-in user's watchlist tokens: every page comes from /api/me/signals with their token. */
+  mine?: boolean;
 }) {
   const timeZone = useTimeZone();
   const query = apiQuery(filters);
+  const { status: auth, userId, authFetch, login } = useAuth();
+  const { version } = useWatchlist();
+  const base = mine ? "/api/me/signals" : "/api/signals";
+  const get = useCallback((url: string, init?: RequestInit) => (mine ? authFetch(url, init) : fetch(url, { ...init, cache: "no-store" })), [mine, authFetch]);
+  // Watchlist mode: null until the first page arrives; then how many tokens it covers.
+  const [watching, setWatching] = useState<number | null>(null);
   const [signals, setSignals] = useState(initial);
   const [cursor, setCursor] = useState(initialCursor);
   const [pending, setPending] = useState<Signal[]>([]);
@@ -74,7 +86,7 @@ export function SignalHistory({
     if (!cursor) return;
     setOlder("loading");
     try {
-      const res = await fetch(`/api/signals?${query}${query ? "&" : ""}limit=${PAGE}&cursor=${encodeURIComponent(cursor)}`, { cache: "no-store" });
+      const res = await get(`${base}?${query}${query ? "&" : ""}limit=${PAGE}&cursor=${encodeURIComponent(cursor)}`);
       if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as Body;
       const added = body.signals.filter((s) => !known.current.has(s.key));
@@ -86,7 +98,30 @@ export function SignalHistory({
       console.warn("[signals] loading older failed", err);
       setOlder("error");
     }
-  }, [cursor, query]);
+  }, [cursor, query, get, base]);
+
+  // Watchlist mode: the first page loads here, once signed in (again when the list changes).
+  useEffect(() => {
+    if (!mine || auth !== "signed-in") return;
+    let live = true;
+    get(`${base}?${query}${query ? "&" : ""}limit=${PAGE}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as Body & { watching: number };
+        if (!live) return;
+        known.current = new Set(body.signals.map((s) => s.key));
+        setSignals(body.signals);
+        setCursor(body.nextCursor);
+        setWatching(body.watching);
+        setNow(Date.now());
+      })
+      .catch(() => live && setOlder("error"));
+    return () => {
+      live = false;
+    };
+    // get follows the session; the user and the list are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine, auth, userId, version, query, base]);
 
   // Look for newer signals every minute while the tab is visible.
   useEffect(() => {
@@ -94,7 +129,7 @@ export function SignalHistory({
     const check = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const res = await fetch(`/api/signals?${query}${query ? "&" : ""}limit=${PAGE}`, { signal: ctrl.signal, cache: "no-store" });
+        const res = await get(`${base}?${query}${query ? "&" : ""}limit=${PAGE}`, { signal: ctrl.signal });
         if (!res.ok) return;
         const body = (await res.json()) as Body;
         setStaleSince(body.stale ? Date.parse(body.stale) : null);
@@ -112,7 +147,7 @@ export function SignalHistory({
       clearInterval(id);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [query]);
+  }, [query, get, base]);
 
   function showPending() {
     pending.forEach((s) => known.current.add(s.key));
@@ -166,7 +201,34 @@ export function SignalHistory({
         </button>
       )}
 
-      {signals.length === 0 ? (
+      {mine && auth !== "signed-in" ? (
+        auth === "signed-out" ? (
+          <div role="status" className="border-t border-border px-6 py-14 text-center text-sm text-muted">
+            <p>Sign in to see signals for the tokens on your watchlist.</p>
+            <button type="button" onClick={login} className="btn-primary mt-4">
+              Sign in
+            </button>
+          </div>
+        ) : auth === "disabled" ? (
+          <p role="status" className="border-t border-border px-6 py-14 text-center text-sm text-muted">
+            Sign-in isn&apos;t set up on this deployment.
+          </p>
+        ) : (
+          <FeedRowsSkeleton rows={6} />
+        )
+      ) : mine && watching === null ? (
+        older === "error" ? (
+          <p role="alert" className="border-t border-border px-6 py-14 text-center text-sm text-warn">
+            Couldn&apos;t load your watchlist signals. Reload the page to try again.
+          </p>
+        ) : (
+          <FeedRowsSkeleton rows={6} />
+        )
+      ) : mine && watching === 0 ? (
+        <p role="status" className="border-t border-border px-6 py-14 text-center text-sm text-muted">
+          Your watchlist is empty. Star tokens to see their signals here.
+        </p>
+      ) : signals.length === 0 ? (
         <p role="status" className="border-t border-border px-6 py-14 text-center text-sm text-muted">
           {emptyText}
         </p>
