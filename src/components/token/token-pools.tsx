@@ -4,6 +4,7 @@ import { Change } from "@/components/ui/change";
 import { describeError } from "@/lib/describe-error";
 import { formatAge, formatPrice, formatUsdCompact } from "@/lib/format";
 import { NETWORKS, type NetworkId } from "@/lib/networks";
+import { isLookalikePool } from "@/lib/query/rank";
 import { loadTokenPools } from "@/lib/token-data";
 
 const th = "px-2 pb-3 font-normal whitespace-nowrap sm:px-3 first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6";
@@ -11,8 +12,13 @@ const td = "px-2 py-3.5 whitespace-nowrap sm:px-3 first:pl-5 last:pr-5 sm:first:
 
 export async function TokenPools({ network, address, now }: { network: NetworkId; address: string; now: number }) {
   let pools;
+  let hidden = 0;
   try {
-    pools = (await loadTokenPools(network, address)).slice(0, 10);
+    // Same noise filters as the query engine: lookalike pools with made-up reserves stay out.
+    const all = await loadTokenPools(network, address);
+    const real = all.filter((p) => !isLookalikePool(p));
+    hidden = all.length - real.length;
+    pools = real.slice(0, 10);
   } catch (err) {
     unstable_rethrow(err);
     return (
@@ -26,7 +32,7 @@ export async function TokenPools({ network, address, now }: { network: NetworkId
     <section className="card overflow-hidden pt-5 sm:pt-6">
       <h2 className="mb-3 px-5 text-[15px] font-medium tracking-tight sm:px-6">Top pools</h2>
       {pools.length === 0 ? (
-        <p className="px-6 pb-6 text-sm text-muted">No pools found.</p>
+        <p className="px-6 pb-6 text-sm text-muted">{hidden > 0 ? "No pools with real two-way trading." : "No pools found."}</p>
       ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
@@ -80,6 +86,11 @@ export async function TokenPools({ network, address, now }: { network: NetworkId
             </tbody>
           </table>
         </div>
+      )}
+      {hidden > 0 && (
+        <p className="border-t border-border px-5 py-3 text-xs text-subtle sm:px-6">
+          {hidden} lookalike {hidden === 1 ? "pool" : "pools"} hidden: liquidity near the token&apos;s whole value, or almost no trading or sells.
+        </p>
       )}
     </section>
   );

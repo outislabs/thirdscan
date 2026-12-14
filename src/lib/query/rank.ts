@@ -174,6 +174,16 @@ export function isRealPool(p: PoolRow): boolean {
 }
 
 /**
+ * The query engine's noise filters for one pool: liquidity near or above the
+ * FDV, liquidity nobody trades, or (when trades are known) too few sells in
+ * 24h. Used to keep lookalike pools out of a token's pool list.
+ */
+export function isLookalikePool(p: PoolRow): boolean {
+  if (!isRealPool(p)) return true;
+  return p.txns24h !== null && (p.liquidityUsd ?? 0) > 0 && p.txns24h.sells < MIN_SELLS_24H;
+}
+
+/**
  * Copycats: several tokens with one symbol (a launch copied within hours).
  * Keeps the first of each symbol (rows are already ranked) and counts the rest.
  */

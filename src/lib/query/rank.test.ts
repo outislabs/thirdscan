@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOUR, NOW, ago, pool } from "@/lib/signals/test-fixtures";
 import type { SectorMember } from "@/lib/sectors/sectors";
-import { applyFilters, buyerShare, collapseCopycats, strongSide, isRealPool, megafilterParams, needsMorePages, poolPages, rankSectorMembers, rowsFromPools, sortRows } from "./rank";
+import { applyFilters, buyerShare, collapseCopycats, strongSide, isLookalikePool, isRealPool, megafilterParams, needsMorePages, poolPages, rankSectorMembers, rowsFromPools, sortRows } from "./rank";
 import { validateFilters } from "./schema";
 import type { ResultRow } from "./types";
 
@@ -136,6 +136,17 @@ describe("isRealPool", () => {
 
   it("is applied when mapping pools", () => {
     expect(rowsFromPools([pool({ volume24hUsd: 10 })], q({}), () => null, NOW)).toEqual([]);
+  });
+});
+
+describe("isLookalikePool", () => {
+  it("flags fake reserves and one-sided pools, keeps real ones", () => {
+    const tx = (sells: number) => ({ buys: 500, sells, buyers: 300, sellers: Math.min(sells, 200) });
+    // "MONERO / SOL" on the SOL page: $1.68B liquidity on a token worth about that much.
+    expect(isLookalikePool(pool({ liquidityUsd: 1.68e9, fdvUsd: 1.7e9, volume24hUsd: 3.26e6, txns24h: tx(400) }))).toBe(true);
+    expect(isLookalikePool(pool({ liquidityUsd: 14.3e6, fdvUsd: 810e6, volume24hUsd: 54e6, txns24h: tx(3) }))).toBe(true);
+    expect(isLookalikePool(pool({ liquidityUsd: 14.3e6, fdvUsd: 810e6, volume24hUsd: 54e6, txns24h: tx(9_000) }))).toBe(false);
+    expect(isLookalikePool(pool({ liquidityUsd: 14.3e6, fdvUsd: 810e6, volume24hUsd: 54e6, txns24h: null }))).toBe(false);
   });
 });
 
