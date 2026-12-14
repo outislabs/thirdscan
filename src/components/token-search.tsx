@@ -241,7 +241,7 @@ export function TokenSearch({
           className={`w-full placeholder:text-subtle transition-colors focus:outline-none [&::-webkit-search-cancel-button]:hidden ${
             hero
               ? "ask-field h-13 rounded-2xl pl-12 text-[15px] placeholder:truncate"
-              : "h-10 rounded-xl border border-white/10 bg-surface pl-10 text-sm hover:border-white/15 focus:border-white/20 focus:bg-surface-2"
+              : "h-10 rounded-xl border border-white/[0.28] bg-surface pl-10 text-sm focus:border-white focus:bg-surface-2"
           } ${shortcut ? (hero ? "pr-16" : "pr-12") : "pr-3"}`}
         />
         {shortcut && !query && (

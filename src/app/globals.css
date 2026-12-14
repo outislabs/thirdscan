@@ -135,14 +135,14 @@ body {
 
   /* The Ask field: a neutral hairline (white 10%), a faint purple glow only on focus. */
   .ask-field {
-    border: 1px solid #ffffff1a;
+    border: 1px solid rgb(255 255 255 / 0.28);
     background: var(--color-background);
-    transition: border-color 150ms, box-shadow 150ms;
+    transition: border-color 150ms;
   }
   .ask-field:focus,
   .ask-field:focus-within {
-    border-color: color-mix(in srgb, var(--color-accent) 40%, #ffffff1a);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 10%, transparent), 0 0 32px -8px color-mix(in srgb, var(--color-accent) 35%, transparent);
+    border-color: #fff;
+    box-shadow: none;
   }
 
   /* Inner panel inside a card. */
