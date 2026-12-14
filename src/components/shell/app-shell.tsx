@@ -98,7 +98,7 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             </div>
           )}
 
-          {/* Desktop: breadcrumb, a centred global search (⌘K), network. */}
+          {/* Desktop: breadcrumb, a centred global search (⌘K), account. */}
           <div className="mx-auto hidden h-14 max-w-[1400px] items-center gap-6 px-8 lg:flex">
             <p className="flex w-[300px] min-w-0 shrink-0 items-center gap-1.5 text-[13px] text-subtle">
               {section && (
@@ -113,11 +113,6 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
               <TokenSearch shortcut className="w-full max-w-[520px]" />
             </div>
             <div className="flex w-[300px] shrink-0 items-center justify-end gap-2">
-              {/* Names the network the data covers; not a connection status, so no live/green signal. */}
-              <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm text-muted">
-                <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-                Solana
-              </span>
               <AccountButton />
             </div>
           </div>
