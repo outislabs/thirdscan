@@ -5,6 +5,10 @@ import { WalletSection, WhalesSkeleton } from "@/components/whales/whale-section
 import { shortAddress } from "@/lib/format";
 import { isSolanaAddress } from "@/lib/user-data/validate";
 
+// Like the token page: a dynamic address with no generated params, so opt out of
+// instant-navigation validation (the shell reads the pathname at request time).
+export const instant = false;
+
 export async function generateMetadata({ params }: PageProps<"/wallet/[address]">): Promise<Metadata> {
   const { address } = await params;
   return { title: isSolanaAddress(address) ? `Wallet ${shortAddress(address, 4)}` : "Wallet" };
