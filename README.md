@@ -1,20 +1,63 @@
 # Thirdscan
 
-Data and intelligence platform for Solana tokens, powered by the [CoinGecko API](https://docs.coingecko.com).
+**Live: [https://thirdscan.com](https://thirdscan.com)**
 
-Everything is public. Signing in (optional, email or a Solana wallet via Privy) adds a watchlist, watchlist signals on Pulse and /signals, and saved Ask and Screener screens; see [Sign-in](#sign-in-optional).
+Thirdscan is the intelligence layer for Solana: it turns raw onchain and market data into signals you can act on. **Pulse** shows what's moving right now (an AI market brief, live signals, sector share and tokenized stocks against their real share prices). Every token gets a **report**: price and pools, a transparent safety score (mint and freeze authority, holder concentration, liquidity, pool age, trust score), trading pressure, holders and a plain-English AI summary. **Ask Thirdscan** answers questions like "AI tokens with over $1M liquidity, by volume" by turning them into filters and running them against live data; the **Screener** does the same with filters you set. There is also a **Tokens** table, the **Tokenized Stocks Radar**, **Sector Rotation**, a **signal history** and a **whale tracker**. Everything is public. Signing in (email or a Solana wallet, via Privy) adds a watchlist, watchlist signals and saved screens.
 
-Built with Next.js (App Router), TypeScript and Tailwind CSS. Deployed on Vercel.
+Built with Next.js (App Router), TypeScript and Tailwind CSS, on Vercel, with Supabase for stored data and Claude Haiku for the AI text. Market and onchain data: [CoinGecko API](https://www.coingecko.com/en/api/?utm_source=thirdscan&utm_medium=referral).
 
-## Getting started
+| Landing | Pulse |
+| --- | --- |
+| ![Landing page](docs/screenshots/landing.png) | ![Pulse](docs/screenshots/pulse.png) |
+| **Token report** | **Ask Thirdscan** |
+| ![Token report for Bonk](docs/screenshots/token-report.png) | ![Ask Thirdscan results](docs/screenshots/ask.png) |
 
-Requires Node.js 20.9+ and a CoinGecko **Pro** API key (Analyst plan). An Anthropic API key is optional; it powers the AI summary on token pages. A free Finnhub API key provides real stock prices for the Tokenized Stocks Radar. A free Supabase project stores the daily sector snapshots behind the Sector Rotation history, the signals and signed-in users' data. A Privy app is optional; without one, the Sign in button, stars and Save are simply hidden.
+## Setup
 
-```bash
-npm install
-cp .env.example .env.local   # then set COINGECKO_API_KEY (+ the optional keys)
-npm run dev                  # http://localhost:3000
-```
+Requires Node.js 20.9+ and a CoinGecko **Pro** API key (Analyst plan). Everything else is optional; each missing key switches off only its feature.
+
+| Variable | Needed for | Without it |
+| --- | --- | --- |
+| `COINGECKO_API_KEY` | All market and onchain data | Required |
+| `ANTHROPIC_API_KEY` | AI token summary, market brief, Ask parsing and summary | AI text shows "unavailable" and Ask can't read questions; the Screener and everything else work |
+| `FINNHUB_API_KEY` | Real US stock prices on the Stocks Radar | Radar lists tokens without stock prices or gaps |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Signals, sector history, whale tracker, watchlists | Those pages show "not set up" |
+| `CRON_SECRET` | Protects `/api/cron/*` | Cron routes refuse every call |
+| `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET`, `PRIVY_VERIFICATION_KEY` | Optional sign-in | Sign in, stars and Save are hidden |
+
+All keys except the Privy app ID are server-only: no `NEXT_PUBLIC_` prefix, and every third-party call runs on the server.
+
+1. **Clone and install**
+
+   ```bash
+   git clone https://github.com/outislabs/thirdscan.git
+   cd thirdscan
+   npm install
+   ```
+
+2. **Environment.** `cp .env.example .env.local` and fill in the keys above. `.env.example` contains only empty values and comments; `.env*` files other than it are git-ignored.
+
+3. **Supabase migrations.** Create a free Supabase project, then run each file in `supabase/migrations/` in the **SQL Editor**, in order:
+
+   | File | Creates |
+   | --- | --- |
+   | `20261204000000_sector_snapshots.sql` | Daily sector snapshots (Sector Rotation history) |
+   | `20261204120000_signals.sql` | Signals and the run locks of the signal runner |
+   | `20261209000000_user_data.sql` | Watchlists and saved screens (sign-in) |
+   | `20261214000000_large_trades.sql` | Large trades for the whale tracker |
+
+   Every table has row level security on and no policies: only the server, with the service role key, can read or write.
+
+4. **pg_cron (signal detection every 10 minutes).** Vercel Hobby crons run once a day, so Supabase calls the app instead. After deploying, open [`supabase/cron/signals-schedule.sql`](supabase/cron/signals-schedule.sql), replace the app URL and `CRON_SECRET` placeholders (they are stored in Supabase Vault), and run it in the SQL Editor. It enables `pg_cron` and `pg_net` and schedules `GET /api/cron/signals` every 10 minutes. The daily sector snapshot cron is registered by `vercel.json`.
+
+5. **Run locally**
+
+   ```bash
+   npm run dev     # http://localhost:3000
+   npm test        # unit tests (Vitest)
+   ```
+
+   `npm run dev` never writes signals to the shared database; detection runs only in production builds or through the cron route (`curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/signals?wait=1"`).
 
 | Script          | What it does                 |
 | --------------- | ---------------------------- |
@@ -24,9 +67,51 @@ npm run dev                  # http://localhost:3000
 | `npm run lint`  | ESLint                       |
 | `npm test`      | Unit tests (Vitest)          |
 
-### Deploying to Vercel
+**Deploying to Vercel.** Import the repo and add the variables above under **Settings → Environment Variables** (Production and Preview).
 
-Import the repo in Vercel and add `COINGECKO_API_KEY`, `ANTHROPIC_API_KEY`, `FINNHUB_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` and, for sign-in, `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` and `PRIVY_VERIFICATION_KEY` under **Settings → Environment Variables** (Production and Preview). `vercel.json` registers the daily sector snapshot cron. For the snapshot table, see [Sector Rotation](#sector-rotation).
+## How the CoinGecko API is used
+
+Every call goes from the server to `https://pro-api.coingecko.com/api/v3` with the `x-cg-pro-api-key` header, through a cached client in `src/lib/coingecko` (TTLs matched to CoinGecko's own cache, 429 retries, a monthly budget guard). The browser never sees the key.
+
+**Onchain (GeckoTerminal) endpoints, network `solana`**
+
+| Endpoint | Powers |
+| --- | --- |
+| `/onchain/networks/solana/trending_pools` | Tokens table, Pulse, the landing demo, trending signals, the whale-pool list, safety and holder checks on trending tokens |
+| `/onchain/networks/solana/new_pools` | New-pool signals, the "New pools · 1h" tile |
+| `/onchain/pools/megafilter` | The query engine behind Ask Thirdscan, the Screener and the landing demo (filters on liquidity, volume, FDV, age, price change, buy/sell pressure, holders) |
+| `/onchain/search/pools` | Global token search (top bar and ⌘K) |
+| `/onchain/networks/solana/tokens/{address}` | Token report header and stats |
+| `/onchain/networks/solana/tokens/multi/{addresses}` | Batch prices for the watchlist, Stocks Radar and sector members |
+| `/onchain/networks/solana/tokens/{address}/info` | Safety score inputs: mint and freeze authority, holder count and distribution, GeckoTerminal trust score; links and description on the token report |
+| `/onchain/networks/solana/tokens/{address}/pools` | Token report "Top pools", liquidity and pool age |
+| `/onchain/networks/solana/tokens/{address}/top_holders` | Holders section and the top-10 concentration in the safety score |
+| `/onchain/networks/solana/tokens/{address}/ohlcv/{timeframe}` | 24h sparklines when a token has no main pool |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | Token report price chart and 24h sparklines |
+| `/onchain/networks/solana/pools/{pool}/trades` | Whale signals, buy/sell pressure on the token report, and the whale tracker (`/whales`, `/wallet/[address]`) |
+| `/onchain/categories/pump-fun/pools` | Memecoin members of the Memes sector |
+
+**Coin, category and RWA endpoints**
+
+| Endpoint | Powers |
+| --- | --- |
+| `/coins/categories`, `/coins/categories/list` | Sector Rotation and sector tags in Ask results |
+| `/coins/markets?category=…` | Sector members (AI, DeFi, DePIN, RWA, memes) |
+| `/coins/list?include_platform=true` | Keeping sector members that have a Solana contract |
+| `/rwas/list`, `/rwas/issuers/{id}` | Tokenized Stocks Radar: which Solana tokens are stocks, and their tickers |
+| `/key` | Monthly usage check that slows the signal runner near the plan limit |
+
+Attribution: a "Powered by CoinGecko API" line sits under the data on every page, per CoinGecko's attribution guide; [/docs](https://thirdscan.com/docs) describes every data source.
+
+## How Solana is used
+
+Thirdscan is Solana-only.
+
+- **Onchain data.** Every token, pool, trade and holder comes from Solana via the endpoints above: trending and new pools across Solana DEXes (Raydium, Orca, Meteora, pump.fun and others), each pool's large swaps with the signer wallet, a token's top holders, and its SPL mint metadata.
+- **Token safety.** The safety score reads Solana-specific risk: whether the **mint authority** (more tokens can be minted) or **freeze authority** (balances can be frozen) is still active, holder concentration excluding liquidity pools, liquidity depth and pool age.
+- **Tokenized stocks on Solana.** The Stocks Radar lists tokenized equities issued on Solana (xStocks, Ondo, Backpack Securities, Securitize) and compares each token's onchain price with the real share price from Finnhub, flagging premiums, discounts and gaps.
+- **Whales.** Large swaps in the busiest Solana pools are kept with the trader's wallet address. `/whales` ranks wallets and `/wallet/[address]` lists a wallet's large trades, with links to Solscan.
+- **Solana wallet sign-in.** Privy is set to Solana-only wallets: sign in with an external Solana wallet (for example Phantom or Solflare) or by email; no embedded wallets are created. Access tokens are verified on the server with Privy's verification key, and the watchlist and saved screens are stored against your Privy user ID.
 
 ## Brand
 
