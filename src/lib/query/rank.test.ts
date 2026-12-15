@@ -148,6 +148,18 @@ describe("isLookalikePool", () => {
     expect(isLookalikePool(pool({ liquidityUsd: 14.3e6, fdvUsd: 810e6, volume24hUsd: 54e6, txns24h: tx(9_000) }))).toBe(false);
     expect(isLookalikePool(pool({ liquidityUsd: 14.3e6, fdvUsd: 810e6, volume24hUsd: 54e6, txns24h: null }))).toBe(false);
   });
+
+  it("with now, flags pools under 24h old holding over $1M", () => {
+    const now = Date.parse("2026-12-15T12:00:00Z");
+    const tx = { buys: 500, sells: 400, buyers: 300, sellers: 200 };
+    const at = (hoursAgo: number) => new Date(now - hoursAgo * 3_600_000).toISOString();
+    const young = pool({ liquidityUsd: 11.7e6, fdvUsd: 900e6, volume24hUsd: 5e6, txns24h: tx, createdAt: at(3) });
+    expect(isLookalikePool(young, now)).toBe(true);
+    expect(isLookalikePool(young)).toBe(false);
+    expect(isLookalikePool({ ...young, createdAt: at(30) }, now)).toBe(false);
+    expect(isLookalikePool({ ...young, liquidityUsd: 800_000 }, now)).toBe(false);
+    expect(isLookalikePool({ ...young, createdAt: null }, now)).toBe(false);
+  });
 });
 
 describe("collapseCopycats", () => {

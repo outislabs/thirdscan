@@ -16,6 +16,9 @@ import type { ResultRow } from "./types";
 export const MIN_POOL_LIQUIDITY_USD = 10_000;
 /** Real two-way trading: at least this many sells in 24h (dead or one-sided pools fake their liquidity). */
 export const MIN_SELLS_24H = 10;
+/** Token page pools: a pool under this age holding more than YOUNG_POOL_MAX_LIQUIDITY_USD is treated as a lookalike. */
+export const MIN_POOL_AGE_HOURS = 24;
+export const YOUNG_POOL_MAX_LIQUIDITY_USD = 1_000_000;
 /** And 24h volume of at least this share of liquidity: untraded "liquidity" is usually a parked supply at a made-up price. */
 export const MIN_VOLUME_TO_LIQUIDITY = 0.01;
 /** "Strong" pressure: the same bar as the pressure signal (70% of unique wallets on one side). */
@@ -176,11 +179,16 @@ export function isRealPool(p: PoolRow): boolean {
 /**
  * The query engine's noise filters for one pool: liquidity near or above the
  * FDV, liquidity nobody trades, or (when trades are known) too few sells in
- * 24h. Used to keep lookalike pools out of a token's pool list.
+ * 24h. Used to keep lookalike pools out of a token's pool list. With `now`,
+ * a pool younger than MIN_POOL_AGE_HOURS holding over $1M is one too
+ * (real liquidity that size rarely appears within a day).
  */
-export function isLookalikePool(p: PoolRow): boolean {
+export function isLookalikePool(p: PoolRow, now?: number): boolean {
   if (!isRealPool(p)) return true;
-  return p.txns24h !== null && (p.liquidityUsd ?? 0) > 0 && p.txns24h.sells < MIN_SELLS_24H;
+  if (p.txns24h !== null && (p.liquidityUsd ?? 0) > 0 && p.txns24h.sells < MIN_SELLS_24H) return true;
+  if (now === undefined || !p.createdAt || (p.liquidityUsd ?? 0) <= YOUNG_POOL_MAX_LIQUIDITY_USD) return false;
+  const created = Date.parse(p.createdAt);
+  return Number.isFinite(created) && now - created < MIN_POOL_AGE_HOURS * 3_600_000;
 }
 
 /**

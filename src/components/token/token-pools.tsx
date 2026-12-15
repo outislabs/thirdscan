@@ -16,7 +16,7 @@ export async function TokenPools({ network, address, now }: { network: NetworkId
   try {
     // Same noise filters as the query engine: lookalike pools with made-up reserves stay out.
     const all = await loadTokenPools(network, address);
-    const real = all.filter((p) => !isLookalikePool(p));
+    const real = all.filter((p) => !isLookalikePool(p, now));
     hidden = all.length - real.length;
     pools = real.slice(0, 10);
   } catch (err) {
@@ -89,7 +89,7 @@ export async function TokenPools({ network, address, now }: { network: NetworkId
       )}
       {hidden > 0 && (
         <p className="border-t border-border px-5 py-3 text-xs text-subtle sm:px-6">
-          {hidden} lookalike {hidden === 1 ? "pool" : "pools"} hidden: liquidity near the token&apos;s whole value, or almost no trading or sells.
+          {hidden} lookalike {hidden === 1 ? "pool" : "pools"} hidden: liquidity near the token&apos;s whole value, almost no trading or sells, or over $1M in a pool under a day old.
         </p>
       )}
     </section>
