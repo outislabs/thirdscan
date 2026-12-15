@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COINGECKO_API_URL, CoinGeckoAttribution } from "@/components/ui/coingecko-attribution";
 import { Wordmark } from "@/components/brand";
 import Link from "next/link";
 import { ArrowRightIcon } from "@/components/icons";
@@ -107,6 +108,7 @@ export default function LandingPage() {
             <p className="relative mt-3 text-center text-xs text-subtle">
               Live results from the Thirdscan query engine, refreshed every 30 minutes. Not financial advice.
             </p>
+            <CoinGeckoAttribution className="relative mt-1 text-center" />
           </div>
         </section>
 
@@ -117,6 +119,7 @@ export default function LandingPage() {
               <LandingStats />
             </Suspense>
           </div>
+          <CoinGeckoAttribution className="mt-3 text-center" />
         </section>
 
         {/* Product */}
@@ -197,8 +200,8 @@ export default function LandingPage() {
             <Link href="/docs" className="hover:text-foreground">
               Docs and sources
             </Link>
-            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-              Powered by CoinGecko
+            <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+              Powered by CoinGecko API
             </a>
           </p>
           <p>Not financial advice.</p>

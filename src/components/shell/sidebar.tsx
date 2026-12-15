@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { COINGECKO_API_URL } from "@/components/ui/coingecko-attribution";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/brand";
 
@@ -105,12 +106,12 @@ export function SidebarContent({ onNavigate, account }: { onNavigate?: () => voi
 
       {account && <div className="mt-5">{account}</div>}
       <a
-        href="https://www.coingecko.com/en/api"
+        href={COINGECKO_API_URL}
         target="_blank"
         rel="noopener noreferrer"
         className={`${account ? "mt-3" : "mt-5"} block px-3 text-xs text-subtle hover:text-foreground`}
       >
-        Powered by CoinGecko
+        Powered by CoinGecko API
       </a>
     </div>
   );

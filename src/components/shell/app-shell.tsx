@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CoinGeckoAttribution } from "@/components/ui/coingecko-attribution";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Wordmark } from "@/components/brand";
@@ -126,13 +127,12 @@ export function AppShell({ children, trendingRefreshSeconds }: { children: React
             </div>
           )}
           {children}
-          <p className="mt-12 flex justify-center gap-4 text-xs text-subtle lg:hidden">
+          {/* Every app page except /docs shows CoinGecko data: attribution right under it. */}
+          {pathname !== "/docs" && <CoinGeckoAttribution stocks={pathname === "/stocks"} className="mt-6 text-center lg:text-left" />}
+          <p className="mt-10 flex justify-center gap-4 text-xs text-subtle lg:hidden">
             <Link href="/docs" className="hover:text-foreground">
-              Docs
+              Docs and sources
             </Link>
-            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-              Powered by CoinGecko
-            </a>
           </p>
         </main>
       </div>
