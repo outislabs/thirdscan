@@ -448,6 +448,17 @@ That is about 7.5K calls a day, or ~45% of the Analyst plan's 500K a month, befo
 - **Failures.** A failed group records its error in `signal_runs`, keeps its last stats and is retried on the next tick. One group failing doesn't stop the others.
 - **Manual run.** `curl -H "Authorization: Bearer $CRON_SECRET" "https://<your-app>/api/cron/signals?wait=1"` runs the due groups and returns a report.
 
+## Tweet drafts
+
+Thirdscan writes tweet drafts from its own stored data (`src/lib/tweets`). Nothing is posted automatically: drafts wait on a private admin page, and each one is posted by hand.
+
+- **When:** the signals cron (every 10 minutes) also runs the tweet runner. It makes a batch of up to 3 drafts every 2 hours, and one draft right away for each new high-priority volume spike, whale trade, buy/sell pressure, liquidity pull or holder surge. Intervals and limits live in `src/lib/tweets/config.ts`.
+- **What:** market pulse, sector rotation, off-hours tokenized stock moves, safety flags (framed as "flagged by Thirdscan's checks") and the top recent signal. Kinds rotate, and a token, sector or stock isn't drafted again within 12 hours.
+- **How:** each story carries pre-formatted facts. Claude Haiku writes the tweets in one call; every draft is checked (280 characters with the link, no number that isn't in the facts, no links, mentions, markdown or buy/sell advice) and falls back to a built-in template when it fails. The link to the matching thirdscan.com page is added by code.
+- **Where:** `/admin/tweets`, only for the Privy user IDs in `TWEET_ADMIN_USER_IDS` (everyone else gets a 404). Each draft has Post on X (opens X's composer with the text filled in), Copy, Mark posted and Dismiss.
+
+Setup: apply `supabase/migrations/20261218000000_tweet_drafts.sql`, set `TWEET_ADMIN_USER_IDS` (and optionally `TWEET_SITE_URL`). To preview drafts from live data without saving anything: `curl -H "Authorization: Bearer $CRON_SECRET" "https://<app>/api/cron/tweets?dry=1"` (add `&templates=1` to skip Claude).
+
 ---
 
 Data provided by [CoinGecko](https://www.coingecko.com/en/api).

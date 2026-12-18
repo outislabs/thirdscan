@@ -3,6 +3,7 @@ import { errorResponse } from "@/lib/api";
 import { checkCronAuth } from "@/lib/cron-auth";
 import { checkPulseBrief } from "@/lib/ai/cached-brief";
 import { runDueSignals } from "@/lib/signals/runner";
+import { runDueTweets } from "@/lib/tweets/runner";
 import { storageErrorResponse } from "../storage-error";
 
 /** Up to three detector groups back to back; the slow group can take a minute. */
@@ -40,6 +41,15 @@ export async function GET(req: NextRequest) {
     // Warms the brief for this 30-minute slot and logs STALE past an hour.
     const brief = await checkPulseBrief(req.nextUrl.origin);
     console.log("[signals] market brief on /pulse", JSON.stringify(brief));
+
+    // Tweet drafts from what was just detected: a batch every 2 hours plus one per
+    // new high-priority signal. Drafts only; nothing is posted.
+    try {
+      const tweets = await runDueTweets();
+      console.log("[tweets] cron run", JSON.stringify({ scheduled: tweets.scheduled, instant: tweets.instant, saved: tweets.drafts.length }));
+    } catch (err) {
+      console.error("[tweets] cron run failed:", err instanceof Error ? err.message : err);
+    }
   });
   return Response.json({ accepted: true });
 }
